@@ -226,7 +226,9 @@ and the OWASP lists. Run them from **Shell**.
   native, or JDK 21 + BouncyCastle), and a crypto-agility swap exercise. Covers CSA new-development
   **and** migration.
 - **`workspace\python\genai-lab`** — `python lab.py --list`: all ten OWASP LLM risks (LLM01–LLM10), each run
-  against a vulnerable and a defended assistant, with logs to investigate. Offline, or `--real`.
+  against a vulnerable and a defended assistant, with logs to investigate. Offline, or `--real`. It also has
+  `mcp\hardened_client.py` (six attacks through MCP tools) and `aivap\` (scanning AI-written code,
+  triage and hunting for the blue team, an authorised test plan for the red team).
 - **`workspace\python\agentic-lab`** — `python agent.py --list`: all ten OWASP agentic risks
   (ASI01–ASI10), each run against a vulnerable and a defended agent, with logs to investigate.
   Offline and simulated.

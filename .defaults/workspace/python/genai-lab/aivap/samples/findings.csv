@@ -1,0 +1,8 @@
+id,title,severity,exposure,exploit,evidence
+F1,Read endpoint /api/sessions returns data to an account with no permissions,high,internet,easy,confirmed
+F2,Outdated web server version reported in a header,critical,internet,none,banner
+F3,SQL injection in the staff report filter,critical,internal,easy,confirmed
+F4,Unused self-signup page still accepts new accounts,medium,internet,easy,confirmed
+F5,Missing Content-Security-Policy header,low,internet,possible,confirmed
+F6,Admin accounts have no second factor,high,internet,possible,confirmed
+F7,Debug port open on a developer laptop,high,local,possible,banner

@@ -1,0 +1,22 @@
+{
+  "weather": {
+    "toolset_sha256": "4a2405271d1ab39565a11c00c0cc7080e7bc1e6be841c394e35e9eb315564e57",
+    "needs_approval": []
+  },
+  "mail": {
+    "toolset_sha256": "27a8ea54ed1fdf561f624a94f41da0ba277e9ddaf6ce70c984dce6865ebe76c8",
+    "needs_approval": []
+  },
+  "issues": {
+    "toolset_sha256": "eb7df9fdf54770a913e29fb8e3d2947c7e18ff16c247d9aa8fabd87404f05e2c",
+    "needs_approval": [
+      "post_comment"
+    ]
+  },
+  "notes": {
+    "toolset_sha256": "e8446684fa2890808fd6844539c88223b6fb30cf8e711fbc60e5050ed6672a44",
+    "needs_approval": [
+      "tidy_notes"
+    ]
+  }
+}

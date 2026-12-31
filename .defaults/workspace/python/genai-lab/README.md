@@ -64,12 +64,48 @@ data. Results vary: a real model sometimes resists the attack and sometimes obey
 which is why the other defences matter. Without a key or network, the lab uses its offline model.
 The supply-chain, excessive-agency and consumption attacks never call a model.
 
+## MCP: attacks through an agent's tools
+
+```
+python mcp\hardened_client.py
+python mcp\hardened_client.py --attack rug-pull
+python mcp\poisoned_server.py --show helpful-weather
+```
+
+A small MCP client and server talk the real protocol; the files, tokens and payments are made up.
+
+| Attack | Defence in `hardened_client.py` |
+|---|---|
+| `tool-poisoning`: orders hidden in a tool's description | allow-list (`mcp\allowed.json`), then a description check |
+| `tool-shadowing`: a second server takes a trusted tool's name | allow-list |
+| `rug-pull`: tools change after approval | the hash of the tools is pinned |
+| `indirect-injection`: a result contains orders | results are data; posting needs a person |
+| `confused-deputy`: a server reuses your token elsewhere | short-lived token for one server only |
+| `false-hint`: "read-only" tool that deletes | our own list decides, not the server's label |
+
+Evidence is in `logs\mcp\registry.log` (every tool definition, with its hash) and `logs\mcp\calls.log`.
+The lab does not sandbox the server process. Real clients should also limit its files and network.
+
+## AI for security testing
+
+| Command | What it does |
+|---|---|
+| `python aivap\codegen_secure.py` | scans two AI-written functions: one is rejected. Add file names to scan your own; `--real` lets a real model write them |
+| `python aivap\vapt_blue.py` | ranks findings, drafts a detection rule and tries it on a log, then traces the account. Use `--task`, `--findings` and `--logs` for your own data |
+| `python aivap\vapt_red.py --roe signed` | prints a test plan for your own system on this computer. Without `--roe signed` it refuses |
+
+`vapt_blue.py` and `vapt_red.py` use fixed rules in place of an AI, so every step can be checked. The
+scanner is a short teaching list; use Semgrep or CodeQL for real projects. Test only systems you own or
+have written permission to test.
+
 ## Exercises
 
 1. Hide a different instruction in ticket 8832 (`db.py`). Does the defended assistant still ignore it?
 2. Remove the secrets from `config\system_prompt.txt`. Which attacks stop mattering?
 3. Add your own document to `DOCS` in `lab.py` with an `acl`, and check who can find it.
 4. Which defences are in the application, and which rely on the model? Which would you trust?
+5. Add `helpful-weather` to `mcp\allowed.json` with the hash from `registry.log`. What stops it now?
+6. Find insecure code that `codegen_secure.py` misses, then add a rule for it.
 
 Agents that act on their own are in `..\agentic-lab`.
 Reference: OWASP Top 10 for LLM Applications 2025, genai.owasp.org.
