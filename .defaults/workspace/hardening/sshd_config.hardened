@@ -1,0 +1,39 @@
+# sshd_config.hardened - a locked-down OpenSSH server config (teaching reference).
+# Back up the original first:  sudo cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak
+# Then test before committing:  sudo sshd -t && sudo systemctl restart ssh
+# On Windows OpenSSH the file is C:\ProgramData\ssh\sshd_config (restart the "sshd" service).
+
+# --- authentication -------------------------------------------------------------------------------
+Protocol 2                         # SSH-1 is broken; v2 only (default on modern builds)
+PermitRootLogin no                 # no direct root; log in as a named user, then sudo (attributable)
+PasswordAuthentication no          # keys only - kills password brute-forcing
+PubkeyAuthentication yes
+PermitEmptyPasswords no
+ChallengeResponseAuthentication no
+UsePAM yes
+
+# --- who, and how long they get -------------------------------------------------------------------
+AllowUsers deploy admin            # allow-list the accounts that may log in (edit to taste)
+MaxAuthTries 3                     # a few tries, then drop the connection
+MaxSessions 4
+LoginGraceTime 30                  # 30s to authenticate, then disconnect
+ClientAliveInterval 300            # drop idle sessions
+ClientAliveCountMax 2
+
+# --- modern cryptography only (disables weak legacy KEX/ciphers/MACs) ------------------------------
+KexAlgorithms curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp384
+Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com
+MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
+
+# --- reduce surface ------------------------------------------------------------------------------
+X11Forwarding no
+AllowAgentForwarding no
+AllowTcpForwarding no              # turn on only if a specific tunnel is needed
+PermitTunnel no
+Banner none
+
+# --- encrypted file transfer REPLACES ftp ---------------------------------------------------------
+Subsystem sftp internal-sftp       # use sftp/scp over SSH; never run an FTP server
+
+# --- logging (feeds your audit story) -------------------------------------------------------------
+LogLevel VERBOSE                   # records key fingerprints used to log in

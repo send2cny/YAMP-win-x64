@@ -1,0 +1,16 @@
+# Rename to vhosts.conf (any *.conf file in this folder is loaded), edit, then: stack restart
+# Browsers send *.localhost to this computer, so no hosts file change is needed.
+#
+# <VirtualHost *:8080>
+#     ServerName localhost
+#     DocumentRoot "C:/amp/www"
+# </VirtualHost>
+# <VirtualHost *:8080>
+#     ServerName swap.localhost
+#     DocumentRoot "C:/projects/swap/public"
+#     <Directory "C:/projects/swap/public">
+#         Options FollowSymLinks
+#         AllowOverride All
+#         Require all granted
+#     </Directory>
+# </VirtualHost>

@@ -1,0 +1,509 @@
+#!/usr/bin/env python3
+"""Fast tests of stack.py's own logic: no downloads, no servers. Standard library only.
+Run:  python -m unittest discover -s tests -v"""
+import contextlib
+import getpass
+import hashlib
+import importlib.util
+import io
+import json
+import os
+import shutil
+import ssl
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+import urllib.error
+from unittest import mock
+
+KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VERSIONS = {"php": "8.5.1", "apache": "2.4.1", "mysql": "11.4.1", "phpmyadmin": "5.2.3", "cacert": "abc"}
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        root = os.path.join(self.tmp, "yamp")
+        os.makedirs(root)
+        for name in ("stack.py", "versions.lock.json"):
+            shutil.copy(os.path.join(KIT, name), root)
+        shutil.copytree(os.path.join(KIT, ".defaults"), os.path.join(root, ".defaults"))
+        spec = importlib.util.spec_from_file_location("stack_under_test", os.path.join(root, "stack.py"))
+        self.m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.m)
+        self.out = io.StringIO()
+        redirect = contextlib.redirect_stdout(self.out)
+        redirect.__enter__()
+        self.addCleanup(redirect.__exit__, None, None, None)
+        self.patch("add_self_to_path", lambda announce=True: None)   # never touch the real PATH
+        self.m.workspace()
+        for name, version in VERSIONS.items():
+            self.component(name, version)
+            self.m.set_active(name, version)
+
+    def patch(self, name, value):
+        p = mock.patch.object(self.m, name, value)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def component(self, name, version):
+        d = self.m.component_dir(name, version)
+        self.m.write_json(os.path.join(d, ".installed.json"), {})
+        if name == "cacert":
+            self.m.write_text(os.path.join(d, "cacert.pem"), "PUBLIC-CAS\n")
+        if name == "php":
+            self.m.write_text(os.path.join(d, "php.ini-production"), "")
+        return d
+
+    def tool(self, name, version, active=True):
+        d = self.m.path_of("runtime/tools/%s/%s" % (name, version))
+        self.m.write_json(os.path.join(d, ".installed.json"), {})
+        if active:
+            self.m.set_tool_version(name, version)
+        return d
+
+    def no_servers(self):
+        for n in ("start_mysql", "start_apache"):
+            self.patch(n, lambda r: None)
+        for n in ("stop_mysql", "stop_apache"):
+            self.patch(n, lambda: None)
+        self.patch("write_config", lambda r, out, want_https=None: self.m.new_dir(out))
+        self.patch("test_config", lambda r, d: None)
+
+    def conf(self):
+        self.m.write_config(self.m.runtime(), self.m.path_of("run"), want_https=False)
+
+
+class Updates(Base):
+    def data(self):
+        d = self.m.path_of("data/mysql")
+        return {f: self.m.read_text(os.path.join(d, f)) for f in sorted(os.listdir(d))}
+
+    def live(self):
+        for i in range(5):
+            self.m.write_text(self.m.path_of("data/mysql/t%d.ibd" % i), "live")
+        return self.data()
+
+    def test_failed_backup_leaves_database_alone(self):
+        self.no_servers()
+        self.component("mysql", "11.4.2")
+        before = self.live()
+
+        def full_disk(src, dst, **kw):
+            os.makedirs(dst)
+            shutil.copy(os.path.join(src, "t0.ibd"), dst)
+            raise OSError(28, "No space left on device")
+        with mock.patch.object(self.m.shutil, "copytree", full_disk):
+            with self.assertRaisesRegex(self.m.StackError, "still in use"):
+                self.m.switch_component("mysql", "11.4.2")
+        self.assertEqual(self.data(), before)
+        self.assertEqual(self.m.active_version("mysql"), "11.4.1")
+        self.assertEqual(os.listdir(self.m.path_of("backups")), [])
+
+    def test_failed_start_restores_database(self):
+        self.no_servers()
+        self.component("mysql", "11.4.2")
+        before = self.live()
+
+        def start(r):
+            if r["mysql"] == "11.4.2":
+                self.m.write_text(self.m.path_of("data/mysql/t0.ibd"), "upgraded")
+                raise self.m.StackError("boom")
+        self.patch("start_mysql", start)
+        with self.assertRaises(self.m.StackError):
+            self.m.switch_component("mysql", "11.4.2")
+        self.assertEqual(self.data(), before)
+
+    def test_rollback_is_the_version_before_the_last_update(self):
+        self.no_servers()
+        for v in ("8.5.2", "8.5.3"):
+            self.component("php", v)
+            self.patch("latest_package", lambda n, v=v: {"version": v})
+            self.m.update_component("php")
+        self.m.undo_component("php")
+        self.assertEqual(self.m.active_version("php"), "8.5.2")
+
+    def test_failed_update_keeps_the_rollback_version(self):
+        self.no_servers()
+        self.component("php", "8.5.0")
+        self.m.set_active("php", "8.5.1", "8.5.0")
+        self.component("php", "8.5.2")
+
+        def start(r):
+            if r["php"] == "8.5.2":
+                raise self.m.StackError("boom")
+        self.patch("start_apache", start)
+        with self.assertRaises(self.m.StackError):
+            self.m.switch_component("php", "8.5.2")
+        self.assertEqual(self.m.state()["previous"]["php"], "8.5.0")
+
+    def test_mysql_rollback_restores_the_matching_copy_and_forward_keeps_data(self):
+        self.no_servers()
+        self.live()
+        self.component("mysql", "11.8.1")
+        self.m.switch_component("mysql", "11.8.1")
+        self.m.write_text(self.m.path_of("data/mysql/t0.ibd"), "new")
+        self.m.new_dir(self.m.path_of("backups/mysql-11.4.1-99999999-000000.partial"))   # cut-off copy
+        self.m.undo_component("mysql")
+        self.assertEqual(self.data()["t0.ibd"], "live")
+        self.assertEqual(self.m.settings()["mysqlBranch"], "11.4")
+        self.m.write_text(self.m.path_of("data/mysql/t0.ibd"), "newest")
+        self.m.undo_component("mysql")   # forward again: nothing may be lost
+        self.assertEqual(self.data()["t0.ibd"], "newest")
+        self.assertEqual(len(os.listdir(self.m.path_of("backups"))), 4)   # none overwritten
+
+    def test_xdebug_never_blocks_a_php_update(self):
+        self.m.enable_xdebug_settings()
+        self.component("php", "8.5.2")
+        exts = "\n".join(e for e in self.m.settings()["phpExtensions"] if e != "xdebug")
+
+        def native(args, **kw):
+            return self.m.Result(0, exts if "-m" in args else "8.5.2" if "-r" in args else "")
+        self.patch("run_native", native)
+        self.patch("web_text", mock.Mock(side_effect=self.m.StackError("offline")))
+        for n in ("start_apache",):
+            self.patch(n, lambda r: None)
+        self.m.switch_component("php", "8.5.2")
+        self.assertEqual(self.m.active_version("php"), "8.5.2")
+        self.assertIn("without Xdebug", self.out.getvalue())
+
+    def test_failed_xdebug_install_keeps_the_working_one(self):
+        dll = os.path.join(self.m.component_dir("php", "8.5.1"), "ext", "php_xdebug.dll")
+        self.m.write_text(dll, "working")
+        self.patch("local_xdebug_dll", lambda i: None)
+        self.patch("latest_xdebug_dll", lambda i: ("9", "https://x"))
+        self.patch("download", lambda u, d, **k: self.m.write_text(d, "bad"))
+        self.patch("run_native", lambda a, **k: self.m.Result(1, "no"))
+        with self.assertRaises(self.m.StackError):
+            self.m.install_xdebug_dll({"phpdir": self.m.component_dir("php", "8.5.1")})
+        self.assertEqual(self.m.read_text(dll), "working")
+
+    def test_older_mariadb_line_is_refused(self):
+        with self.assertRaisesRegex(self.m.StackError, "Nothing was changed"):
+            self.m.install_specific("mysql", "10.11")
+        self.assertEqual(self.m.settings()["mysqlBranch"], "11.4")
+
+    def test_a_too_old_series_setting_still_gets_patches(self):
+        self.m._persist_setting("mysqlBranch", "10.11")   # left behind by an older kit
+        self.assertEqual(self.m.mysql_series(), "11.4")
+
+    def test_failed_series_change_restores_setting(self):
+        self.patch("latest_mariadb", mock.Mock(side_effect=self.m.StackError("offline")))
+        with self.assertRaises(self.m.StackError):
+            self.m.install_specific("mysql", "11.8")
+        self.assertEqual(self.m.settings()["mysqlBranch"], "11.4")
+
+
+class Tools(Base):
+    def test_path_puts_the_active_version_in_place_of_the_old(self):
+        old, new = self.tool("node", "22.0.0"), self.tool("node", "20.0.0")
+        first, last = os.path.join(self.tmp, "first"), os.path.join(self.tmp, "last")
+        self.assertEqual(self.m.merge_path([first, old, last], [new]), [first, new, last])
+        self.assertEqual(self.m.merge_path([first, new, last], [new]), [first, new, last])
+        self.assertEqual(self.m.merge_path([first, last], [new]), [first, last, new])
+
+    def test_path_chosen_python_precedes_the_users_own(self):
+        own = self.m.bootstrap_python_dir()
+        chosen = os.path.join(self.tool("python", "3.14"), "python")
+        self.assertEqual(self.m.merge_path([own], [chosen]), [chosen, own])
+
+    def test_update_keeps_other_versions_and_refreshes_path(self):
+        self.tool("node", "20.0.0", active=False)
+        self.tool("node", "22.0.0")
+        called = []
+        self.patch("add_self_to_path", lambda announce=True: called.append(1))
+        self.patch("latest_tool", lambda n: {"version": "24.0.0"})
+        self.patch("install_tool", lambda n, p: self.tool(n, p["version"], active=False))
+        self.m.update_tool("node")
+        self.assertEqual(self.m.installed_tool_versions("node"), ["20.0.0", "22.0.0", "24.0.0"])
+        self.assertEqual(self.m.tool_version("node"), "24.0.0")
+        self.assertTrue(called)
+
+    def test_update_all_only_touches_what_is_installed(self):
+        self.tool("node", "22.0.0")
+        done = []
+        self.patch("update_tool", done.append)
+        self.patch("update_component", done.append)
+        self.m.run_command("update", ["all"])
+        self.assertEqual(done, ["cacert", "php", "apache", "phpmyadmin", "mysql", "node"])
+
+    def test_update_all_continues_after_a_failure(self):
+        done = []
+
+        def update(n):
+            done.append(n)
+            if n == "php":
+                raise OSError("locked")
+        self.patch("update_component", update)
+        with self.assertRaisesRegex(self.m.StackError, "php: locked"):
+            self.m.update_all()
+        self.assertEqual(done[-1], "mysql")
+
+
+    def test_download_works_in_a_fresh_checkout(self):
+        shutil.rmtree(self.m.path_of("downloads"))
+        reply = mock.MagicMock()
+        reply.__enter__.return_value = body = io.BytesIO(b"data")
+        body.headers = {"Content-Length": "4"}
+        self.patch("_urlopen", lambda *a: reply)
+        pkg = {"file": "x.zip", "urls": ["https://x.test/x.zip"], "sha256": hashlib.sha256(b"data").hexdigest()}
+        self.assertTrue(os.path.isfile(self.m.verified_file(pkg)))
+
+    def test_latest_skips_releases_without_the_installer(self):
+        def rel(tag, name, **kw):
+            return dict(kw, tag_name=tag, assets=[{"name": name, "browser_download_url": "https://x/" + name,
+                                                   "digest": "sha256:" + tag}])
+        wppm = rel("wppm-1", "wppm-1.whl")
+        answers = {"latest": wppm, "?per_page=50": [
+            wppm, rel("3", "Winpython64-3.0.0.0dot.exe", prerelease=True),
+            rel("2", "Winpython64-2.0.0.0dot.exe"), rel("1", "Winpython64-1.0.0.0dot.exe")]}
+        self.patch("web_text", lambda url, *a, **k: json.dumps(
+            next(v for end, v in answers.items() if url.endswith(end))))
+        pkg = self.m.latest_tool("python")
+        self.assertEqual((pkg["version"], pkg["sha256"]), ("2", "2"))
+        answers["?per_page=50"] = [wppm]
+        with self.assertRaisesRegex(self.m.StackError, "No asset matching"):
+            self.m.latest_tool("python")
+
+
+class Exposed(Base):
+    def test_waf_failure_is_reported_and_off_restores_settings(self):
+        self.m.enable_xdebug_settings()
+        self.patch("waf_command", mock.Mock(side_effect=self.m.StackError("offline")))
+        self.m.apply_exposed(True)
+        self.assertIn("WAF is NOT protecting", self.out.getvalue())
+        self.assertNotIn("xdebug", self.m.settings()["phpExtensions"])
+        self.m.apply_exposed(True)   # twice must not overwrite the remembered settings
+        self.m._persist_setting("waf", True)
+        self.m._persist_setting("wafMode", "On")
+        self.m.apply_exposed(False)
+        s = self.m.settings()
+        self.assertEqual((s["waf"], s["wafMode"], s["exposed"]), (False, "DetectionOnly", False))
+        self.assertIn("xdebug", s["phpExtensions"])
+
+    def test_auto_hosts_are_off_while_exposed(self):
+        self.m.auto_hosts_apply()
+        conf = self.m.path_of("config/apache/autohosts.conf")
+        self.assertIn("vulnerable-demo", self.m.read_text(conf))
+        self.m._persist_setting("exposed", True)
+        self.conf()
+        self.m.write_nginx_conf(self.m.runtime(), want_https=False)
+        self.assertFalse(os.path.exists(conf))
+        self.assertNotIn("auto host", self.m.read_text(self.m.path_of("run/nginx/conf/nginx.conf")))
+        self.m._persist_setting("exposed", False)
+        self.conf()
+        self.assertTrue(os.path.exists(conf))
+
+    def test_java_demo_is_not_deployed_while_exposed(self):
+        home = self.tool("tomcat", "11.0.1")
+        self.m.write_text(os.path.join(home, "conf", "server.xml"),
+                          '<Server port="8005"><Connector port="8080"/>'
+                          '<Host name="localhost"  appBase="webapps"/></Server>')
+        base = self.m.path_of("run/tomcat")
+        self.m._persist_setting("exposed", True)
+        self.m.write_tomcat_base(base)
+        self.assertIn("deployIgnore=", self.m.read_text(os.path.join(base, "conf", "server.xml")))
+        with self.assertRaisesRegex(self.m.StackError, "exposed"):
+            self.m.demo_command("java", "start")
+        self.m._persist_setting("exposed", False)
+        self.m.write_tomcat_base(base)
+        self.assertNotIn("deployIgnore", self.m.read_text(os.path.join(base, "conf", "server.xml")))
+
+
+class Config(Base):
+    def test_auto_hosts_keep_the_home_page_and_valid_names(self):
+        for d in ("My Shop", "My-Shop"):
+            os.makedirs(self.m.path_of("workspace/php/" + d))
+        self.m.auto_hosts_apply()
+        names = [ln.split(None, 1)[1] for ln in
+                 self.m.read_text(self.m.path_of("config/apache/autohosts.conf")).splitlines()
+                 if "ServerName" in ln]
+        self.assertEqual(names[0], "localhost")
+        self.assertFalse([n for n in names if " " in n])
+        self.assertEqual(len(names), len(set(names)))
+
+    def test_apache_loads_the_newer_openssl(self):
+        def dlls(folder, version):
+            for lib in ("libcrypto", "libssl"):
+                self.m.write_text("%s/%s-3-x64.dll" % (folder, lib),
+                                  "\0junk OpenSSL 1.1.1 \0OpenSSL %s 11 Feb 2025\0" % version)
+        r = self.m.runtime()
+        php, apache = r["phpDir"], r["apacheDir"] + "/bin"
+        for php_has, apache_has, want in (("3.0.19", "3.5.10", apache), ("3.5.10", "3.5.9", php),
+                                          ("3.5.10", "3.5.10", php)):
+            dlls(php, php_has)
+            dlls(apache, apache_has)
+            self.conf()
+            conf = self.m.read_text(self.m.path_of("run/httpd.conf"))
+            self.assertEqual([ln for ln in conf.splitlines() if "LoadFile" in ln],
+                             ['LoadFile "%s/%s-3-x64.dll"' % (want, lib) for lib in ("libcrypto", "libssl")])
+        os.remove(apache + "/libssl-3-x64.dll")   # not the same set: never mix two versions
+        dlls(php, "3.0.19")
+        self.assertEqual(self.m.openssl_folder(r), php)
+
+    def nginx_paths(self):
+        self.m.write_nginx_conf(self.m.runtime(), want_https=False)
+        conf = self.m.read_text(self.m.path_of("run/nginx/conf/nginx.conf")).split("# ---- auto host")[0]
+        return [ln.split()[1] for ln in conf.splitlines() if ln.strip().startswith("location ")]
+
+    def test_nginx_locations_are_never_duplicated(self):
+        self.m.save_nginx_proxies({"locations": [{"path": p, "target": "127.0.0.1:5001"}
+                                                 for p in ("/", "/python/")]})
+        paths = self.nginx_paths()
+        self.assertEqual(len(paths), len(set(paths)))
+        self.assertIn("/", paths)
+        self.m._persist_setting("exposed", True)
+        paths = self.nginx_paths()
+        self.assertEqual(len(paths), len(set(paths)))
+
+    def test_campus_ca_is_added_to_the_public_ones(self):
+        ca = os.path.join(self.tmp, "campus.pem")
+        self.m.write_text(ca, "-----BEGIN CERTIFICATE-----\nCAMPUS\n-----END CERTIFICATE-----\n")
+        calls = []
+        self.patch("git_exe", lambda: "git")
+        self.patch("run_native", lambda a, **k: calls.append(a) or self.m.Result(0, ""))
+        self.m.setup_inspection_ca(ca)
+        given = {os.path.normpath(a[-1]) for a in calls}
+        self.assertEqual(given, {self.m.path_of("config/ca-bundle.pem")})
+        text = self.m.read_text(self.m.path_of("config/ca-bundle.pem"))
+        self.assertIn("PUBLIC-CAS", text)
+        self.assertIn("CAMPUS", text)
+
+
+class Robustness(Base):
+    def test_status_file_problems_mean_not_running(self):
+        for text in ("", "{", "[]", "{}"):
+            self.m.write_text(self.m.path_of("run/apache.json"), text)
+            self.assertIsNone(self.m.running("apache"))
+
+    def test_readers_never_see_a_partial_file(self):
+        p, stop, bad = self.m.path_of("run/x.json"), threading.Event(), []
+        self.m.write_json(p, {"n": 0})
+
+        def read():
+            while not stop.is_set():
+                try:
+                    self.m.read_json(p)
+                except ValueError as e:
+                    bad.append(e)
+                time.sleep(0.0005)   # a reader that never lets go would starve the writer
+        t = threading.Thread(target=read)
+        t.start()
+        for i in range(300):
+            self.m.write_json(p, {"n": i, "pad": "x" * 20000})
+        stop.set()
+        t.join()
+        self.assertEqual(bad, [])
+        self.assertEqual([f for f in os.listdir(self.m.path_of("run")) if f.endswith(".tmp")], [])
+
+    def test_log_in_another_code_page(self):
+        with open(self.m.path_of("logs/apache_error.log"), "wb") as fh:
+            fh.write(b"Zugriff verweigert f\xfcr Datei")
+        self.assertIn("Zugriff verweigert", self.m.log_tail("apache_error.log"))
+
+    def test_output_survives_a_limited_code_page(self):
+        code = ("import sys; sys.argv = ['stack.py', 'x']; sys.path.insert(0, %r); import stack\n"
+                "def fail(*a): raise stack.StackError('Stop \\u2192 Start')\n"
+                "stack.run_command = fail; stack.main()" % self.m.ROOT)
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True,
+                           env=dict(os.environ, PYTHONIOENCODING="cp1252"))
+        self.assertIn(b"ERROR: Stop ? Start", r.stdout)
+        self.assertEqual(r.returncode, 1)
+
+    def test_interrupted_composer_download_is_not_kept(self):
+        def cut(url, dest, **kw):
+            with open(dest, "wb") as fh:
+                fh.write(b"partial")
+            raise self.m.StackError("reset")
+        self.patch("download", cut)
+        with self.assertRaises(self.m.StackError):
+            self.m.ensure_composer()
+        self.assertEqual(os.listdir(self.m.path_of("runtime/tools/composer")), [])
+        self.m.write_text(self.m.path_of("runtime/tools/composer/composer.phar"), "partial")
+        self.assertIsNone(self.m.composer_phar())   # one left behind by an older kit
+        self.patch("download", lambda u, d, **k: self.m.write_text(d, "phar...GBMB"))
+        self.assertTrue(self.m.ensure_composer())
+
+    def test_stop_and_restart_cover_stack_3(self):
+        up, log = {"nginx", "demo-python"}, []
+        self.patch("running", lambda n: 1 if n in up else None)
+        self.patch("kill_process", lambda pid: True)
+        for n in ("tomcat", "apache", "mysql", "nginx"):
+            self.patch("stop_" + n, lambda n=n: log.append("stop " + n))
+        self.patch("start_stack", lambda: log.append("start"))
+        self.patch("start_nginx", lambda: log.append("start nginx"))
+        self.patch("demo_command", lambda lang, a: log.append("%s %s" % (a, lang)))
+        self.m.run_command("restart", [])
+        self.assertIn("stop nginx", log)
+        self.assertEqual(log[-3:], ["start", "start nginx", "start python"])
+
+    def test_password_files_are_private(self):
+        def acl(rel):
+            return subprocess.run(["icacls", self.m.path_of(rel)], capture_output=True, text=True,
+                                  errors="replace").stdout
+        if os.name == "nt":   # a kit in a folder that everybody may read
+            subprocess.run(["icacls", self.m.ROOT, "/grant", "*S-1-1-0:(OI)(CI)R"], check=True,
+                           capture_output=True)
+            self.m.write_text(self.m.path_of("config/ordinary.txt"), "x")
+            self.assertIn("Everyone:", acl("config/ordinary.txt"))
+        self.m.tomcat_users()
+        self.conf()
+        for rel in ("config/tomcat-users.json", "data/secrets.json", "run/client.cnf"):
+            path = self.m.path_of(rel)
+            if os.name != "nt":
+                self.assertEqual(os.stat(path).st_mode & 0o777, 0o600, rel)
+                continue
+            self.assertIn(getpass.getuser().lower() + ":(f)", acl(rel).lower())
+            self.assertNotIn("Everyone:", acl(rel))
+            self.assertNotIn("(I)", acl(rel))   # nothing inherited from the folder
+
+
+class Tls(Base):
+    def test_inspection_mode(self):
+        used = []
+
+        def urlopen(req, timeout, context):
+            used.append(context)
+            if context is self.m._SSL:
+                raise urllib.error.URLError(ssl.SSLError("CERTIFICATE_VERIFY_FAILED"))
+            return io.BytesIO(b"ok")
+        with mock.patch.object(self.m.urllib.request, "urlopen", urlopen), \
+                mock.patch.dict(os.environ, clear=False):
+            os.environ.pop("YAMP_INSECURE_TLS", None)
+            with self.assertRaises(self.m.StackError):
+                self.m.web_text("https://example.test/")
+            self.assertNotIn(self.m._SSL_INSECURE, used)
+            self.m._persist_setting("tlsInspection", True)
+            self.assertEqual(self.m.web_text("https://example.test/"), "ok")
+            used.clear()
+            with self.assertRaisesRegex(self.m.StackError, "no checksum"):
+                self.m.download("https://example.test/f", os.path.join(self.tmp, "f"), verified_only=True)
+            self.assertEqual(used, [self.m._SSL])
+
+
+class Build(unittest.TestCase):
+    def test_newest_visual_c_runtime_is_chosen(self):
+        with mock.patch.object(sys, "path", [KIT] + sys.path):
+            from tools.build_release import newest_vcredist
+        dll = r"C:\Program Files\Microsoft Visual Studio\2022\E\VC\Redist\MSVC\%s\x64\Microsoft.VC143.CRT\vcruntime140.dll"
+        paths = [dll % v for v in ("14.9.1", "14.44.35112", "14.38.33130")]
+        self.assertEqual(newest_vcredist(paths), paths[1].rsplit("\\", 1)[0])
+        self.assertIsNone(newest_vcredist([]))
+
+
+class AgenticLab(unittest.TestCase):
+    def test_calculator_only_does_arithmetic(self):
+        import runpy
+        lab = runpy.run_path(os.path.join(KIT, ".defaults", "workspace", "python", "agentic-lab", "agent.py"))
+        self.assertEqual(lab["tool_calc"](" -(2 + 3) * 4 / 2"), "-10.0")
+        for bad in ("().__class__", "__import__('os')", "abs(1)", "'a' * 9", "9 ** 9", "[1][0]"):
+            with self.assertRaises(ValueError):
+                lab["tool_calc"](bad)
+
+
+if __name__ == "__main__":
+    unittest.main()

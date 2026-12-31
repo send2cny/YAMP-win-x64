@@ -1,0 +1,98 @@
+name: Build and update
+
+on:
+  schedule:
+    - cron: '23 19 * * *'   # 03:23 in Singapore
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stack-${{ github.ref }}
+
+jobs:
+  check:
+    name: Look for new versions
+    runs-on: windows-latest
+    outputs:
+      build: ${{ steps.decide.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: lock
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: python tools\update_lock.py
+      - id: decide
+        shell: bash
+        env:
+          CHANGED: ${{ steps.lock.outputs.changed }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$CHANGED" != true ]; then echo build=false; else echo build=true; fi >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lock
+          path: versions.lock.json
+
+  build:
+    name: Build and test on Windows
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lock
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Build
+        run: python tools\build_release.py
+      - name: Test the finished ZIP
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $to = Join-Path $env:RUNNER_TEMP 'amptest'
+          Expand-Archive -Path (Get-Item dist\*.zip).FullName -DestinationPath $to
+          python tests\smoke.py --path "$to\yamp"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: dist/
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    name: Publish release
+    needs: build
+    if: >-
+      github.ref_name == github.event.repository.default_branch &&
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+      - name: Record the tested versions and release them
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cp dist/versions.lock.json versions.lock.json
+          if ! git diff --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -am 'Update component versions'
+            git push
+          fi
+          zip=$(basename dist/*.zip)
+          gh release create "$(date -u +%Y.%m.%d)-${GITHUB_RUN_NUMBER}" "dist/$zip" "dist/$zip.sha256" \
+            --target "$(git rev-parse HEAD)" --title "${zip%-win-x64.zip}" --notes-file dist/notes.md

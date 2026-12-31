@@ -1,0 +1,78 @@
+{
+  "php": {
+    "8.4": {
+      "version": "8.4.29",
+      "file": "php-8.4.29-Win32-vs17-x64.zip",
+      "sha256": "d330ec78316846eb34635bd4f84f0faac78245127e07fab78448478a7ee2b1d6",
+      "urls": [
+        "https://downloads.php.net/~windows/releases/php-8.4.29-Win32-vs17-x64.zip",
+        "https://downloads.php.net/~windows/releases/archives/php-8.4.29-Win32-vs17-x64.zip"
+      ]
+    },
+    "8.5": {
+      "version": "8.5.14",
+      "file": "php-8.5.14-Win32-vs17-x64.zip",
+      "sha256": "4240f63b893efe5c1096a943ad15f2086423e6a72337d8087d33255b8fcc00c3",
+      "urls": [
+        "https://downloads.php.net/~windows/releases/php-8.5.14-Win32-vs17-x64.zip",
+        "https://downloads.php.net/~windows/releases/archives/php-8.5.14-Win32-vs17-x64.zip"
+      ]
+    },
+    "8.6": {
+      "version": "8.6.1",
+      "file": "php-8.6.1-Win32-vs18-x64.zip",
+      "sha256": "b58fccc4c81ef0e147a8e25f737a37911febdb8ace76408d3f0c867d849256a6",
+      "urls": [
+        "https://downloads.php.net/~windows/releases/php-8.6.1-Win32-vs18-x64.zip",
+        "https://downloads.php.net/~windows/releases/archives/php-8.6.1-Win32-vs18-x64.zip"
+      ]
+    }
+  },
+  "apache": {
+    "version": "2.4.72-261209",
+    "file": "httpd-2.4.72-261209-Win64-VS18.zip",
+    "sha256": "12940ba85884332b3cbf6c0e3b03dd74819087df6bc42032b4105b7d847c61a2",
+    "urls": [
+      "https://www.apachelounge.com/download/VS18/binaries/httpd-2.4.72-261209-Win64-VS18.zip"
+    ]
+  },
+  "mysql": {
+    "11.4": {
+      "engine": "mariadb",
+      "version": "11.4.14",
+      "file": "mariadb-11.4.14-winx64.zip",
+      "sha256": "9d9b410eb7b65f6616f29d933d76ee90cf7af4ba179a2d437e0f09f5bf6650df",
+      "urls": [
+        "https://archive.mariadb.org/mariadb-11.4.14/winx64-packages/mariadb-11.4.14-winx64.zip",
+        "https://downloads.mariadb.org/rest-api/mariadb/11.4.14/mariadb-11.4.14-winx64.zip"
+      ]
+    }
+  },
+  "phpmyadmin": {
+    "version": "5.2.3",
+    "file": "phpMyAdmin-5.2.3-all-languages.zip",
+    "sha256Url": "https://files.phpmyadmin.net/phpMyAdmin/5.2.3/phpMyAdmin-5.2.3-all-languages.zip.sha256",
+    "urls": [
+      "https://files.phpmyadmin.net/phpMyAdmin/5.2.3/phpMyAdmin-5.2.3-all-languages.zip"
+    ]
+  },
+  "tools": {},
+  "waf": {
+    "modsecurity": {
+      "version": "2.9.17",
+      "file": "mod_security-2.9.17-win64-VS18.zip",
+      "sha256": "583006f22e4191c4694b474aa9d1307c6c0ec41dc1cf6786e9566e18ce6a79b2",
+      "urls": [
+        "https://www.apachelounge.com/download/VS18/modules/mod_security-2.9.17-win64-VS18.zip"
+      ]
+    },
+    "crs": {
+      "version": "4.32.0",
+      "file": "coreruleset-4.32.0-minimal.zip",
+      "sha256": "2fa2214c8b6a5d5ca1f9a50d373751d8acbd0eb046b354e0a0fb7b64e0d2c368",
+      "urls": [
+        "https://github.com/coreruleset/coreruleset/releases/download/v4.32.0/coreruleset-4.32.0-minimal.zip"
+      ]
+    }
+  }
+}

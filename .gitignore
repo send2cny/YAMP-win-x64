@@ -1,0 +1,18 @@
+# Everything below is downloaded, generated or private
+/runtime/*
+!/runtime/winpy/
+/runtime/winpy/*
+!/runtime/winpy/_PASTE-WINPYTHON-HERE.txt
+/downloads/
+/data/
+/run/
+/tmp/
+/logs/
+/backups/
+/config/
+/www/
+/dist/
+/bom/
+/workspace/
+__pycache__/
+*.pyc

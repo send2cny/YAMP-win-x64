@@ -1,0 +1,17 @@
+{
+  "name": "yamp-node",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Node libraries for the YAMP demos. Pin a version here, then run: python stack.py deps node",
+  "scripts": {
+    "start": "node app.js",
+    "web-demo": "node web-demo/app.js",
+    "mvc": "node mvc-demo/app.js"
+  },
+  "dependencies": {
+    "mysql2": "3.11.5",
+    "knex": "3.1.0",
+    "express": "4.21.2"
+  },
+  "comment": "mysql2 = MariaDB driver (web-demo). knex = lightweight query builder/data layer (MVC sample). express = web framework (routes = controllers). Change a version and re-run deps."
+}

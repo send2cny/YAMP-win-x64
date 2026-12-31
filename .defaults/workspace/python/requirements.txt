@@ -1,0 +1,10 @@
+# Python libraries for the YAMP demos - pinned so every student gets the same versions.
+# Change a version here, then run:  python stack.py deps python
+#
+# To use a DIFFERENT version of a library, edit its line (e.g. PyMySQL==1.1.0) and re-run deps.
+# To keep several versions side by side, use a virtual environment per project:
+#     python -m venv .venv  &&  .venv\Scripts\python -m pip install -r requirements.txt
+
+PyMySQL==1.1.1          # MySQL driver for the web-demo (pure Python, no compiler needed)
+SQLAlchemy==2.0.36      # data layer for the MVC sample (SQLAlchemy Core - lightweight, no ORM magic)
+Flask==3.1.0            # web framework for the MVC sample (routes = controllers, templates = views)

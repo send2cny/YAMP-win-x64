@@ -1,0 +1,23 @@
+{
+    "name": "yamp/php-workspace",
+    "description": "PHP stack (Stack 1) for the YAMP course. Running `python stack.py deps php` installs into THIS project's own vendor\\ folder with COMPOSER_HOME pinned inside the kit, so PHP packages stay isolated per project - the same idea as Python's .venv and Node's node_modules.",
+    "type": "project",
+    "license": "MIT",
+    "config": {
+        "vendor-dir": "vendor",
+        "optimize-autoloader": true
+    },
+    "autoload": {
+        "classmap": [
+            "secure-app/src/"
+        ]
+    },
+    "require": {
+        "php": ">=8.1"
+    },
+    "_notes": [
+        "With no third-party packages in 'require', `composer install` runs fully offline: it just writes vendor/autoload.php and a classmap of the secure-app classes - proof the isolated environment works on a managed, network-restricted PC.",
+        "To pull in a real package later, add it under 'require' (e.g. \"phpmailer/phpmailer\": \"^6.9\") and run `python stack.py deps php` again; it lands in THIS vendor\\, not in any global location.",
+        "The teaching demos still load their classes with explicit require statements on purpose; using vendor/autoload.php is optional and shown here as the isolated-dependency pattern."
+    ]
+}

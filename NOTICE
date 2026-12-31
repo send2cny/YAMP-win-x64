@@ -1,0 +1,17 @@
+YAMP — Yet Another AMP (portable Apache/PHP/MariaDB stack for Windows)
+Copyright 2026 send2cny
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+YAMP works with third-party components (for example Apache httpd, PHP, MariaDB,
+Tomcat, Nginx, Node.js, Git, Maven, OpenJDK, ModSecurity, the OWASP Core Rule
+Set, phpMyAdmin, WinPython, Chromium and VSCodium). A source checkout contains
+none of them; it downloads them from their publishers. A release ZIP does
+contain them, under runtime\, and may also include the Microsoft Visual C++
+runtime.
+
+Those components are the property of their respective owners and are distributed
+under their own licenses, including the GNU GPL for some; YAMP does not
+relicense them. In a release ZIP, manifest.json lists each component's version
+and the address it was downloaded from. Licence texts that a publisher includes
+at the top of its package are kept in that component's folder.

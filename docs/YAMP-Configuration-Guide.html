@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.ico">
+<title>YAMP — Configuration Guide</title>
+<style>
+
+
+
+  :root{--ink:#1b2430;--sub:#5b6775;--accent:#0b7285;--line:#e2e6ea;--card:#fff;--bg:#f4f6f8;
+        --green:#1a7f37;--amber:#b7791f;--red:#c0392b;--code:#0f141a;}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);
+       margin:0;line-height:1.55}
+  .wrap{max-width:60rem;margin:0 auto;padding:1.5rem 1.25rem 4rem}
+  header{background:linear-gradient(120deg,#0b7285,#095c6b);color:#fff;padding:2rem 1.25rem;border-radius:0 0 12px 12px}
+  header .wrap{padding:0;max-width:60rem}
+  header h1{margin:0 0 .25rem;font-size:1.9rem}
+  header p{margin:0;opacity:.9}
+  h2{margin:2.4rem 0 .4rem;font-size:1.4rem;border-bottom:2px solid var(--accent);padding-bottom:.3rem}
+  h3{margin:1.6rem 0 .3rem;font-size:1.12rem;color:var(--accent)}
+  a{color:var(--accent)}
+  code{background:#eef1f3;padding:.1rem .35rem;border-radius:4px;font-family:Consolas,monospace;font-size:.92em}
+  pre{background:var(--code);color:#d7dde3;padding:.8rem 1rem;border-radius:8px;overflow:auto;font-size:.88rem}
+  pre code{background:none;color:inherit;padding:0}
+  .ico{display:inline-block;width:1.3em;text-align:center}
+  ol{padding-left:1.3rem}ol li{margin:.3rem 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem 1.2rem;margin:.8rem 0}
+  .note{border-left:4px solid var(--accent);background:#e7f5f8;padding:.6rem .9rem;border-radius:0 8px 8px 0;margin:.8rem 0}
+  .warn{border-left:4px solid var(--amber);background:#fdf6e3;padding:.6rem .9rem;border-radius:0 8px 8px 0;margin:.8rem 0}
+  .eg{border-left:4px solid var(--green);background:#eafaf0;padding:.6rem .9rem;border-radius:0 8px 8px 0;margin:.8rem 0}
+  .eg b,.note b,.warn b{display:inline}
+  table{border-collapse:collapse;width:100%;margin:.6rem 0;font-size:.93rem}
+  th,td{border:1px solid var(--line);padding:.4rem .55rem;text-align:left;vertical-align:top}
+  th{background:#eef1f3}
+  nav.toc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem 1.2rem;margin:1.2rem 0}
+  nav.toc a{display:inline-block;margin:.15rem .8rem .15rem 0;white-space:nowrap}
+  .pill{display:inline-block;font-size:.75rem;padding:.08rem .5rem;border-radius:999px;background:#e7f5f8;color:var(--accent);border:1px solid #bfe3ea;margin-left:.3rem}
+  figure{margin:1rem 0;text-align:center}
+  figcaption{color:var(--sub);font-size:.85rem;margin-top:.3rem}
+  .btnrow{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0}
+  .btn{border:1px solid #c8ccd0;border-radius:6px;background:#f7f8f9;padding:.25rem .6rem;font-size:.82rem}
+/* ---- searchable shell (screen only) ---- */
+:root { --nav:#1e2a63; --accent:#3949ab; }
+@media screen {
+  body { margin:0 !important; }
+  .shell { display:flex; min-height:100vh; }
+  .toc { width:270px; flex:0 0 270px; background:#f4f6fc; border-right:1px solid #d9deec;
+         position:sticky; top:0; align-self:flex-start; height:100vh; overflow:auto; padding:14px 10px 40px; }
+  .toc h4 { margin:6px 8px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#6b7280; }
+  .toc a { display:block; text-decoration:none; color:#26306b; padding:4px 8px; border-radius:6px;
+           font-size:12.5px; line-height:1.35; }
+  .toc a:hover { background:#e4e9f8; }
+  .toc a.lvl-h2 { padding-left:20px; color:#49527e; font-size:12px; }
+  .toc a.active { background:#3949ab; color:#fff; }
+  .main { flex:1; min-width:0; }
+  .bar { position:sticky; top:0; z-index:20; background:#fff; border-bottom:1px solid #e2e6f2;
+         display:flex; gap:10px; align-items:center; padding:10px 18px; box-shadow:0 1px 4px rgba(20,24,60,.05); }
+  .bar .ttl { font-weight:600; color:var(--nav); font-size:14px; white-space:nowrap; }
+  .bar input { flex:1; max-width:460px; height:34px; border:1px solid #c3cae0; border-radius:8px;
+               padding:0 12px; font-size:14px; outline:none; }
+  .bar input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(57,73,171,.14); }
+  .bar .count { font-size:12.5px; color:#6b7280; min-width:66px; text-align:center; }
+  .bar button { height:32px; min-width:34px; border:1px solid #c3cae0; background:#eef1f8; color:#26306b;
+                border-radius:8px; cursor:pointer; font-size:14px; padding:0 10px; }
+  .bar button:hover { background:#e0e6f6; }
+  .wrap { padding:4px 34px 80px; max-width:900px; }
+  h1[data-h] { page-break-before:unset !important; }
+  mark.hit { background:#ffe36b; color:inherit; border-radius:2px; }
+  mark.hit.cur { background:#ff9f1c; color:#fff; }
+  .cover { display:none; }          /* the print cover page is noise on screen */
+}
+@media print { .toc,.bar { display:none !important; } .wrap{padding:0;max-width:none;} }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="toc" id="toc"><h4>Contents</h4><a class="lvl-h1" href="#s1">🛡️ YAMP — Configuration Guide</a>
+<a class="lvl-h2" href="#intro">1 · What YAMP is</a>
+<a class="lvl-h2" href="#install">2 · Install &amp;amp; first run</a>
+<a class="lvl-h2" href="#panel">3 · The control panel</a>
+<a class="lvl-h2" href="#stack1">4 · Stack 1 — Apache + PHP</a>
+<a class="lvl-h2" href="#stack2">5 · Stack 2 — Tomcat + Java</a>
+<a class="lvl-h2" href="#stack3">6 · Stack 3 — Nginx + Python + Node.js</a>
+<a class="lvl-h2" href="#tools">7 · Tools, versions &amp;amp; CVEs 🔧 Tools</a>
+<a class="lvl-h2" href="#settings">8 · Settings editors ⚙ Settings</a>
+<a class="lvl-h2" href="#packages">8b · Packages &amp;amp; environments 🔧 Tools → Packages</a>
+<a class="lvl-h2" href="#autohosts">8c · Auto virtual hosts 🌐 Auto Hosts</a>
+<a class="lvl-h2" href="#harden">8d · Harden — public exposure 🔒 Harden</a>
+<a class="lvl-h2" href="#debug">9 · Debuggers ⚙ Settings → Debug</a>
+<a class="lvl-h2" href="#certs">10 · Certificates &amp;amp; TLS ⚙ Settings → Certificates</a>
+<a class="lvl-h2" href="#security">11 · Security — WAF &amp;amp; bills of materials 🛡 Security</a>
+<a class="lvl-h2" href="#cli">12 · Command line</a></nav>
+  <div class="main">
+    <div class="bar">
+      <img src="yamp-logo.svg" alt="YAMP" width="24" height="24" style="flex:0 0 auto">
+      <span class="ttl">YAMP Configuration Guide</span>
+      <input id="q" type="search" placeholder="Search this guide…  (press / to focus)" autocomplete="off">
+      <span class="count" id="count"></span>
+      <button id="prev" title="Previous match">↑</button>
+      <button id="next" title="Next match">↓</button>
+      <button id="clear" title="Clear">✕</button>
+    </div>
+    <div class="wrap" id="content">
+<header><div class="wrap">
+<h1  id="s1" data-h="1">🛡️ YAMP — Configuration Guide</h1>
+<p>Yet Another AMP · a portable Apache · MariaDB · PHP · Tomcat/Java · Nginx/Python/Node stack for Windows 11. Step by step, part by part.</p>
+</div></header>
+<div class="wrap">
+<nav class="toc">
+<strong>On this page</strong><br/>
+<a href="#intro">1 · What YAMP is</a>
+<a href="#install">2 · Install &amp; first run</a>
+<a href="#panel">3 · The control panel</a>
+<a href="#stack1">4 · Stack 1 — Apache + PHP</a>
+<a href="#stack2">5 · Stack 2 — Tomcat + Java</a>
+<a href="#stack3">6 · Stack 3 — Nginx + Python + Node</a>
+<a href="#tools">7 · Tools, versions &amp; CVEs</a>
+<a href="#settings">8 · Settings editors</a>
+<a href="#packages">8b · Packages &amp; environments</a>
+<a href="#autohosts">8c · Auto virtual hosts</a>
+<a href="#harden">8d · Harden (public exposure)</a>
+<a href="#debug">9 · Debuggers</a>
+<a href="#certs">10 · Certificates &amp; TLS</a>
+<a href="#security">11 · Security (WAF, SBOM)</a>
+<a href="#cli">12 · Command line</a>
+</nav>
+<h2  id="intro" data-h="1">1 · What YAMP is</h2>
+<p>YAMP is a single Python launcher (<code>stack.py</code>) that runs a complete local web-development
+stack on Windows 11 with <strong>no installer and no admin rights</strong>. Everything lives in one
+folder; nothing is written to <code>Program Files</code> or the registry, so it runs on locked-down
+managed PCs. One control panel manages <strong>three independent web stacks that all share one
+MariaDB database</strong>:</p>
+<figure>
+<svg style="max-width:720px" viewbox="0 0 720 300" width="100%" xmlns="http://www.w3.org/2000/svg">
+<style>.b{fill:#fff;stroke:#0b7285;stroke-width:2;rx:10}.t{font:600 14px Segoe UI,Arial;fill:#1b2430}
+         .s{font:12px Segoe UI,Arial;fill:#5b6775}.db{fill:#e7f5f8;stroke:#0b7285;stroke-width:2}
+         .ln{stroke:#0b7285;stroke-width:2;fill:none}</style>
+<rect class="b" height="90" rx="10" width="210" x="20" y="20"></rect>
+<text class="t" x="34" y="48">Stack 1 · Web</text>
+<text class="s" x="34" y="70">Apache  +  PHP</text>
+<text class="s" x="34" y="90">:8080 / :8443 (HTTPS)</text>
+<rect class="b" height="90" rx="10" width="210" x="255" y="20"></rect>
+<text class="t" x="269" y="48">Stack 2 · Java</text>
+<text class="s" x="269" y="70">Tomcat  (servlets, WAR)</text>
+<text class="s" x="269" y="90">:9090  /manager/html</text>
+<rect class="b" height="90" rx="10" width="210" x="490" y="20"></rect>
+<text class="t" x="504" y="48">Stack 3 · Proxy</text>
+<text class="s" x="504" y="70">Nginx → Python + Node</text>
+<text class="s" x="504" y="90">:8081  /python/ /node/</text>
+<path class="ln" d="M125 110 L125 170 L360 170"></path>
+<path class="ln" d="M360 110 L360 170"></path>
+<path class="ln" d="M595 110 L595 170 L360 170"></path>
+<rect class="db" height="70" rx="10" width="220" x="250" y="170"></rect>
+<text class="t" x="300" y="200">🗄️ MariaDB  (shared)</text>
+<text class="s" x="330" y="222">:3306</text>
+</svg>
+<figcaption>The three stacks share one MariaDB. Each has its own web server, language and ports.</figcaption>
+</figure>
+<h2  id="install" data-h="1">2 · Install &amp; first run</h2>
+<ol>
+<li>Unzip the kit anywhere you can write, e.g. <code>C:\dev\yamp</code> (a USB stick or your Documents folder is fine).</li>
+<li>If <code>python</code> is not recognised, drop a WinPython build into <code>runtime\winpy\</code> (see <code>_PASTE-WINPYTHON-HERE.txt</code>), then from a PowerShell prompt in the kit folder run:
+    <pre><code>$py = (gci runtime\winpy -Recurse -Filter python.exe)[0].FullName
+&amp; $py stack.py shortcut   # makes YAMP.pyw double-clickable
+&amp; $py stack.py tools      # installs Git, VS Code, Node, Java, Tomcat, Nginx…
+&amp; $py stack.py path       # puts the tools on your PATH
+&amp; $py stack.py deps python # Python demo libraries (PyMySQL, SQLAlchemy, Flask)
+&amp; $py stack.py deps node   # Node demo libraries (mysql2, Knex, Express)
+&amp; $py stack.py deps java   # MariaDB Connector/J (JDBC driver) for the Java demo
+&amp; $py stack.py start      # starts the servers</code></pre></li>
+<li><strong>Open a NEW PowerShell window</strong> (PATH changes only apply to new terminals) and check
+      <code>git --version</code>, <code>node --version</code>, <code>java -version</code> all resolve.</li>
+<li>Double-click <strong>YAMP.pyw</strong> to open the control panel.</li>
+</ol>
+<div class="note">💡 First run downloads a few hundred MB. On a campus network that inspects TLS, do
+  <a href="#certs">step 10 (trust the campus CA)</a> first if downloads fail with
+  <code>SELF_SIGNED_CERT_IN_CHAIN</code>.</div>
+<h2  id="panel" data-h="1">3 · The control panel</h2>
+<p>The panel has three zones: the <strong>stacks</strong> (top), then the <strong>global action grid</strong>
+(bottom), then the <strong>Activity log</strong>.</p>
+<figure>
+<svg style="max-width:720px" viewbox="0 0 720 360" width="100%" xmlns="http://www.w3.org/2000/svg">
+<style>.row{fill:#fff;stroke:#e2e6ea;stroke-width:1.5}.h{font:600 12px Segoe UI,Arial;fill:#0b7285}
+         .n{font:600 13px Segoe UI,Arial;fill:#1b2430}.g{fill:#f7f8f9;stroke:#c8ccd0}
+         .gt{font:11px Segoe UI,Arial;fill:#1b2430}.dot{fill:#1a7f37}</style>
+<text class="h" x="16" y="18">Shared database — MariaDB</text>
+<rect class="row" height="40" rx="6" width="696" x="12" y="24"></rect><circle class="dot" cx="30" cy="44" r="5"></circle>
+<text class="n" x="46" y="48">MariaDB</text>
+<rect class="g" height="22" rx="4" width="52" x="470" y="33"></rect><text class="gt" x="482" y="48">Stop</text>
+<rect class="g" height="22" rx="4" width="56" x="528" y="33"></rect><text class="gt" x="538" y="48">Admin</text>
+<rect class="g" height="22" rx="4" width="56" x="590" y="33"></rect><text class="gt" x="600" y="48">Config</text>
+<rect class="g" height="22" rx="4" width="46" x="652" y="33"></rect><text class="gt" x="660" y="48">Logs</text>
+<text class="h" x="16" y="88">Stack 1 · Web — Apache + PHP</text>
+<rect class="row" height="40" rx="6" width="696" x="12" y="94"></rect><circle class="dot" cx="30" cy="114" r="5"></circle>
+<text class="n" x="46" y="118">Apache</text>
+<text class="h" x="16" y="158">Stack 2 · Java — Tomcat</text>
+<rect class="row" height="40" rx="6" width="696" x="12" y="164"></rect><circle class="dot" cx="30" cy="184" r="5"></circle>
+<text class="n" x="46" y="188">Tomcat</text>
+<text class="h" x="16" y="228">Stack 3 · Proxy — Nginx + Python + Node.js</text>
+<rect class="row" height="40" rx="6" width="696" x="12" y="234"></rect><circle class="dot" cx="30" cy="254" r="5"></circle>
+<text class="n" x="46" y="258">Nginx + Python + Node</text>
+<rect class="g" height="26" rx="4" width="150" x="20" y="292"></rect><text class="gt" x="34" y="309">▶ Start all</text>
+<rect class="g" height="26" rx="4" width="150" x="190" y="292"></rect><text class="gt" x="204" y="309">📁 Files</text>
+<rect class="g" height="26" rx="4" width="150" x="360" y="292"></rect><text class="gt" x="374" y="309">⌨ Terminal</text>
+<rect class="g" height="26" rx="4" width="150" x="530" y="292"></rect><text class="gt" x="544" y="309">🛡 Security</text>
+<rect class="g" height="26" rx="4" width="150" x="20" y="324"></rect><text class="gt" x="34" y="341">🔧 Tools</text>
+<rect class="g" height="26" rx="4" width="150" x="190" y="324"></rect><text class="gt" x="204" y="341">⚙ Settings</text>
+<rect class="g" height="26" rx="4" width="150" x="360" y="324"></rect><text class="gt" x="374" y="341">❓ Help</text>
+<rect class="g" height="26" rx="4" width="150" x="530" y="324"></rect><text class="gt" x="544" y="341">✖ Quit</text>
+</svg>
+<figcaption>Each stack is one card with <b>Start/Stop · Admin · Config · Logs</b>. The bottom grid holds global actions.</figcaption>
+</figure>
+<table>
+<tr><th>Control</th><th>What it does</th></tr>
+<tr><td><span class="ico">▶</span> Start/Stop</td><td>Start or stop that whole stack (Stack 3 starts Nginx + both demos together).</td></tr>
+<tr><td><span class="ico">🌐</span> Admin</td><td>Menu of that stack's web pages (default page, demos, phpMyAdmin, Tomcat Manager, status pages).</td></tr>
+<tr><td><span class="ico">📝</span> Config</td><td>Opens the stack's config files in VS Code (httpd.conf, php.ini, server.xml, nginx.conf, settings.json).</td></tr>
+<tr><td><span class="ico">📋</span> Logs</td><td>Opens that stack's error/access logs.</td></tr>
+</table>
+<h2  id="stack1" data-h="1">4 · Stack 1 — Apache + PHP</h2>
+<ol>
+<li>Press <strong>Start</strong> on the Apache card. The green dot and a PID appear.</li>
+<li><strong>Admin ▾</strong> opens: the site over <code>http://localhost:8080/</code> and
+      <code>https://localhost:8443/</code>, the <strong>PHP demo</strong>, <strong>phpMyAdmin</strong>,
+      and Apache's <strong>Server status</strong> (<code>/server-status</code>) and
+      <strong>Server info</strong> (<code>/server-info</code>).</li>
+<li>Your PHP code lives in <code>workspace\php\</code> and is served at <code>http://localhost:8080/code/php/</code>.</li>
+</ol>
+<div class="eg">📌 <b>Example.</b> Put <code>&lt;?php echo "hi ".PHP_VERSION; ?&gt;</code> in
+  <code>workspace\php\hello.php</code> and open <code>http://localhost:8080/code/php/hello.php</code>.</div>
+<h2  id="stack2" data-h="1">5 · Stack 2 — Tomcat + Java</h2>
+<ol>
+<li>Press <strong>Start</strong> on the Tomcat card — this also compiles and deploys the Java demo at <code>/webdemo/</code>.</li>
+<li><strong>Admin ▾ → Web Application Manager</strong> opens Tomcat's own manager at
+      <code>http://localhost:9090/manager/html</code>. Use <strong>Admin ▾ → Show Manager login…</strong>
+      to see the username (<code>admin</code>) and password.</li>
+<li>From the Manager you deploy, start/stop, and undeploy WAR files. Apps also auto-deploy from <code>workspace\java\</code>.</li>
+</ol>
+<div class="note">🔑 Manage who can log in to the Manager under <strong>⚙ Settings → Tomcat Manager accounts</strong> (see §8).</div>
+<h2  id="stack3" data-h="1">6 · Stack 3 — Nginx + Python + Node.js</h2>
+<p>One card runs all three. <strong>Start</strong> launches the Python demo (<code>:8000</code>), the Node
+demo (<code>:3000</code>) and, when installed, Nginx (<code>:8081</code>) which reverse-proxies them.</p>
+<ol>
+<li>Install Nginx from <strong>🔧 Tools</strong> if the card shows it isn't installed.</li>
+<li><strong>Admin ▾</strong> opens the Python demo at <code>/python/</code>, the Node demo at
+      <code>/node/</code>, and Nginx's <strong>status</strong> page (<code>/nginx_status</code>).</li>
+<li>Install each language's libraries once with <code>python stack.py deps python</code> / <code>deps node</code>.
+      Python installs into an isolated venv (<code>workspace\python\.venv</code>); Node into
+      <code>node_modules</code>.</li>
+</ol>
+<div class="eg">📌 <b>Example (reverse proxy + load balancing).</b> See §8 to send <code>/api/</code> to a pool of
+  two Flask apps on <code>:5001</code> and <code>:5002</code>.</div>
+<h2  id="tools" data-h="1">7 · Tools, versions &amp; CVEs <span class="pill">🔧 Tools</span></h2>
+<p>The Tools window manages every runtime and tool. Each row has <strong>Install/Add</strong> and
+<strong>Status</strong>.</p>
+<ol>
+<li><strong>Install / Add</strong> opens a <em>version chooser</em>. Pick any offered release — each is
+      tagged <strong>[Supported]</strong> or <strong>[EOL — avoid]</strong> from endoflife.date — or press
+      <em>Install latest</em>.</li>
+<li><strong>Status</strong> shows, for a server (MariaDB / Tomcat / Nginx), its <strong>PID</strong> with
+      <strong>Start / Stop / Restart</strong>, and the installed versions — <strong>Activate</strong> makes
+      a version active and runs it.</li>
+<li><strong>🛡 Security check</strong> (top of the window) lists installed vs latest stable, release-line
+      support (endoflife.date) and known advisories (OSV) for the Java libraries.</li>
+<li><strong>Check for updates</strong> / <strong>Update everything</strong> patch all of it.</li>
+</ol>
+<div class="note">☕ <b>Java</b> keeps <strong>JDK 21</strong> (the Tomcat/Maven runtime) and <strong>JDK 25</strong>
+  (crypto / PQC labs) side by side under one "Java" row.</div>
+<div class="warn">⚠️ "Supported / EOL" is the honest signal — a literal "zero CVE" guarantee isn't possible
+  for system runtimes. Staying on the latest patch of a supported line is the practical mitigation.</div>
+<h2  id="settings" data-h="1">8 · Settings editors <span class="pill">⚙ Settings</span></h2>
+<p>The Settings menu consolidates configuration. Each change applies when you restart the stack it belongs to.</p>
+<h3  id="s10" data-h="1">Server settings</h3>
+<p>Every service <strong>port</strong>, the <strong>listen address</strong>, and the <strong>HTTPS</strong>
+switch, written to <code>config\settings.json</code>, plus one-click links to each config file.</p>
+<h3  id="s11" data-h="1">🌐 Apache virtual hosts</h3>
+<ol>
+<li>Add a host: <strong>Name</strong>, <strong>ServerName</strong>, a <strong>free Port</strong> (not one
+      the kit already uses), and a <strong>DocumentRoot</strong> (Browse…).</li>
+<li>Save → it writes <code>config\apache\vhost-&lt;name&gt;.conf</code>; restart Apache.</li>
+</ol>
+<div class="eg">📌 <b>Example.</b> Name <code>shop</code>, ServerName <code>shop.local</code>, Port <code>8090</code>,
+  DocumentRoot <code>C:\dev\yamp\workspace\shop</code> → serves that folder at
+  <code>http://localhost:8090/</code>.</div>
+<h3  id="s12" data-h="1">🔀 Nginx reverse proxy &amp; load balancing</h3>
+<ol>
+<li><strong>Upstreams</strong> = a pool of backend servers. Add one: Name <code>apppool</code>, Method
+      <code>least_conn</code>, Servers <code>127.0.0.1:5001, 127.0.0.1:5002</code>.</li>
+<li><strong>Locations</strong> = a URL path → a target. Add: Path <code>/api/</code>, Target
+      <code>apppool</code> (an upstream name) — or a direct <code>127.0.0.1:9000</code> / full URL.</li>
+<li>Save → rendered into the generated <code>nginx.conf</code>; restart Nginx.</li>
+</ol>
+<div class="eg">📌 <b>Result.</b> Nginx load-balances <code>http://localhost:8081/api/</code> across both backends
+  with least-connections scheduling.</div>
+<h3  id="s13" data-h="1">🔑 Tomcat Manager accounts</h3>
+<ol>
+<li>Add/Edit/Delete accounts that may open <code>/manager/html</code>: username, password, and roles
+      (<code>manager-gui</code>, <code>manager-script</code>, <code>manager-status</code>, <code>manager-jmx</code>).</li>
+<li>Save → written to <code>config\tomcat-users.json</code>; restart Tomcat.</li>
+</ol>
+<h2  id="packages" data-h="1">8b · Packages &amp; environments <span class="pill">🔧 Tools → Packages</span></h2>
+<p>Each language row in Tools has a <strong>Packages</strong> button. It manages a <em>project folder's</em>
+dependencies with the right tool, and each folder is its own environment:</p>
+<table>
+<tr><th>Language</th><th>Tool</th><th>Environment</th></tr>
+<tr><td>PHP</td><td>Composer</td><td><code>composer.json</code> + <code>vendor\</code></td></tr>
+<tr><td>Python</td><td>pip</td><td>that folder's <code>.venv</code></td></tr>
+<tr><td>Java</td><td>Maven</td><td><code>pom.xml</code> dependencies</td></tr>
+<tr><td>Node.js</td><td>npm</td><td><code>package.json</code> + <code>node_modules</code></td></tr>
+</table>
+<ol>
+<li>Pick/Browse a <strong>project folder</strong>, add/remove packages, and <strong>Refresh</strong> the list.</li>
+<li><strong>⭐ Set as active</strong> ties that folder to the stack (the Python demo + VS Code use the active <code>.venv</code>).</li>
+<li><strong>Export / generate</strong> writes the manifest — for Python this freezes the venv to <code>requirements.txt</code>.</li>
+<li>Each stack card's <strong>Status</strong> button shows the active environment and its installed dependencies.</li>
+</ol>
+<div class="note">🛡 The <strong>Security check</strong> (Tools) also scans these project packages against OSV
+  (PyPI / npm / Packagist / Maven) — that's where advisory coverage is strongest.</div>
+<h2  id="autohosts" data-h="1">8c · Auto virtual hosts <span class="pill">🌐 Auto Hosts</span></h2>
+<p>Scans <code>workspace\php</code>, <code>\static</code>, <code>\java</code>, <code>\python</code>,
+<code>\node</code> and maps each project folder to a friendly host — <strong>no admin, no hosts-file edit</strong>.</p>
+<ol>
+<li>Pick a <strong>suffix</strong>: <code>.localhost</code> (Chrome/Edge resolve <code>*.localhost</code> to
+      127.0.0.1 offline) or <code>.127.0.0.1.nip.io</code> (any browser, needs internet DNS).</li>
+<li><strong>Rescan</strong> to preview, then <strong>Apply</strong> (generates vhosts/proxies and restarts Apache + Nginx).</li>
+</ol>
+<table>
+<tr><th>Stack</th><th>Mapping</th><th>Example URL</th></tr>
+<tr><td>PHP / static</td><td>Apache name-based vhost</td><td><code>http://shop.localhost:8080/</code></td></tr>
+<tr><td>Python / Node</td><td>Nginx name-based proxy to the app's port</td><td><code>http://api.localhost:8081/</code></td></tr>
+<tr><td>Java</td><td>Tomcat auto-deploy</td><td><code>http://localhost:9090/myapp/</code></td></tr>
+</table>
+<div class="note">It writes only config files under <code>config\</code> — never <code>C:\Windows\System32\drivers\etc\hosts</code>.
+  For system-wide <code>.test</code> in every client you'd need admin to edit the hosts file; the no-admin default uses <code>.localhost</code>/<code>nip.io</code> instead.</div>
+<h2  id="harden" data-h="1">8d · Harden — public exposure <span class="pill">🔒 Harden</span></h2>
+<div class="warn">⚠️ Turn this <strong>ON before</strong> exposing any stack through a tunnel (OpenTunnel, ngrok,
+  cloudflared). A tunnel forwards requests as <strong>loopback</strong>, so "localhost-only" rules do
+  <em>not</em> protect you — sensitive paths must be denied to everyone.</div>
+<p>When exposed mode is ON:</p>
+<ul>
+<li><strong>Apache</strong> denies phpMyAdmin, the OWASP demos (<code>/code/</code>), <code>/server-status</code>, <code>/server-info</code>.</li>
+<li><strong>Nginx</strong> denies <code>/python/</code>, <code>/node/</code>, <code>/nginx_status</code>.</li>
+<li><strong>Tomcat</strong> does not deploy the Web Application Manager or the Java demo (<code>/webdemo/</code>).</li>
+<li><strong>Auto Hosts</strong> are switched off.</li>
+<li><strong>Xdebug</strong> is turned off (remote debug is RCE) and the <strong>WAF</strong> is installed if needed and set to blocking. Check the Activity log: it warns you if the WAF could not be enabled.</li>
+<li>Turning exposed mode OFF puts your earlier WAF and Xdebug settings back.</li>
+</ul>
+<p>Expose <strong>only one hardened app on its own port</strong>, never the shared dev stack, and put your own
+authentication in front — a tunnel URL is not a password.</p>
+<h2  id="debug" data-h="1">9 · Debuggers <span class="pill">⚙ Settings → Debug</span></h2>
+<ol>
+<li><strong>Set up all debuggers</strong> installs <strong>Xdebug</strong> (matched to your exact PHP
+      build and verified before it's enabled, so a mismatch can't stop Apache) and <strong>debugpy</strong>,
+      and writes <code>workspace\.vscode\launch.json</code> with a profile per language.</li>
+<li>In VS Code, install the <em>PHP Debug</em> and <em>Python</em> extensions, then press F5.</li>
+</ol>
+<h2  id="certs" data-h="1">10 · Certificates &amp; TLS <span class="pill">⚙ Settings → Certificates</span></h2>
+<ol>
+<li>Downloads failing with <code>SELF_SIGNED_CERT_IN_CHAIN</code>? Choose <strong>Trust a corporate /
+      campus CA</strong> and pick the <code>.cer</code> your IT gave you. It configures git, npm, pip and
+      Java (Maven / Tomcat) in one step.</li>
+<li><strong>Regenerate the HTTPS dev certificate</strong> rebuilds the self-signed cert for
+      <code>https://localhost:8443/</code>. A browser warning there is normal for a self-signed cert.</li>
+</ol>
+<h2  id="security" data-h="1">11 · Security — WAF &amp; bills of materials <span class="pill">🛡 Security</span></h2>
+<table>
+<tr><th>Action</th><th>Effect</th></tr>
+<tr><td>WAF: off / detection / blocking</td><td>ModSecurity + OWASP CRS in front of Apache/PHP.</td></tr>
+<tr><td>Generate SBOM / CBOM / AIBOM</td><td>CycloneDX software, crypto and AI bills of materials into <code>bom\</code>.</td></tr>
+</table>
+<div class="eg">📌 <b>Example (A03 Injection).</b> With WAF <em>blocking</em>, requesting the PHP demo with
+  <code>?q=' OR '1'='1</code> returns HTTP <strong>403</strong>; the deny rule id appears in
+  <code>logs\modsec_audit.log</code>.</div>
+<p><b>How it's configured.</b> Off by default; enabling it fetches <b>ModSecurity 2.9</b> + the <b>OWASP CRS 4.x</b> and writes two files into <code>run\</code>. <code>run\modsecurity.conf</code> is the <b>engine</b> config (written by the kit and <b>regenerated every start</b> — don't hand-edit): <code>SecRuleEngine</code> mode, request-body inspection, audit log, PCRE limits. <code>run\crs-setup.conf</code> is the <b>rule tuning</b> — <b>stock CRS at Paranoia Level 1, anomaly threshold 5</b>, full ruleset, no custom exclusions — and is written <b>only if absent</b>, so edits there persist. Tune the paranoia level / threshold or add rule exclusions in <code>crs-setup.conf</code>; the blocking vs. detection switch is just <code>SecRuleEngine</code> (<code>waf block</code> / <code>waf detect</code> / <code>waf off</code>).</p>
+<h2  id="cli" data-h="1">12 · Command line</h2>
+<p>Everything in the panel is also a command (<code>python stack.py &lt;cmd&gt;</code>):</p>
+<table>
+<tr><th>Command</th><th>Does</th></tr>
+<tr><td><code>start</code> / <code>stop</code> / <code>restart</code> / <code>status</code></td><td>Control the servers.</td></tr>
+<tr><td><code>tools</code></td><td>Install / refresh all developer tools.</td></tr>
+<tr><td><code>deps python|node|php|java</code></td><td>Install a stack's libraries into its isolated environment.</td></tr>
+<tr><td><code>debug</code> / <code>debug off</code></td><td>Set up debuggers / disable Xdebug.</td></tr>
+<tr><td><code>secure</code></td><td>Security check (latest stable + endoflife + OSV).</td></tr>
+<tr><td><code>waf on|off|block</code></td><td>Web Application Firewall.</td></tr>
+<tr><td><code>bom</code></td><td>Write SBOM / CBOM / AIBOM.</td></tr>
+<tr><td><code>backup</code> / <code>password</code></td><td>Back up all databases / show the MariaDB root password.</td></tr>
+<tr><td><code>doctor</code></td><td>Check for common problems.</td></tr>
+</table>
+<p style="color:var(--sub);margin-top:2.5rem;font-size:.85rem">YAMP Configuration Guide · generated for the YAMP kit. Ports shown are defaults from <code>config\settings.json</code>; yours may differ.</p>
+</div>
+</div>
+  </div>
+</div>
+<script>
+(function(){
+  var content=document.getElementById('content'), q=document.getElementById('q'),
+      countEl=document.getElementById('count'), toc=document.getElementById('toc');
+  var marks=[], cur=-1, timer=null;
+
+  // ---- TOC active-section highlight on scroll ----
+  var heads=[].slice.call(content.querySelectorAll('[data-h]'));
+  var links={}; [].slice.call(toc.querySelectorAll('a')).forEach(function(a){ links[a.getAttribute('href').slice(1)]=a; });
+  function onScroll(){
+    var y=window.scrollY+120, best=null;
+    for(var i=0;i<heads.length;i++){ if(heads[i].offsetTop<=y) best=heads[i]; }
+    for(var k in links) links[k].classList.remove('active');
+    if(best && links[best.id]) links[best.id].classList.add('active');
+  }
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+
+  // ---- search: highlight all matches in text nodes ----
+  function clearMarks(){
+    marks.forEach(function(m){ var p=m.parentNode; p.replaceChild(document.createTextNode(m.textContent), m); p.normalize(); });
+    marks=[]; cur=-1;
+  }
+  function esc(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
+  function walk(node, re){
+    if(node.nodeType===3){
+      var t=node.nodeValue, m, last=0, frag=null;
+      re.lastIndex=0;
+      while((m=re.exec(t))){
+        frag=frag||document.createDocumentFragment();
+        if(m.index>last) frag.appendChild(document.createTextNode(t.slice(last,m.index)));
+        var mk=document.createElement('mark'); mk.className='hit'; mk.textContent=m[0];
+        frag.appendChild(mk); marks.push(mk); last=m.index+m[0].length;
+        if(m[0].length===0) re.lastIndex++;
+      }
+      if(frag){ if(last<t.length) frag.appendChild(document.createTextNode(t.slice(last))); node.parentNode.replaceChild(frag,node); }
+    } else if(node.nodeType===1 && !/^(SCRIPT|STYLE|MARK)$/.test(node.nodeName)){
+      for(var c=node.firstChild;c;){ var nx=c.nextSibling; walk(c,re); c=nx; }
+    }
+  }
+  function setCur(i){
+    if(!marks.length){ countEl.textContent=''; return; }
+    if(cur>=0 && marks[cur]) marks[cur].classList.remove('cur');
+    cur=(i+marks.length)%marks.length; marks[cur].classList.add('cur');
+    marks[cur].scrollIntoView({block:'center', behavior:'smooth'});
+    countEl.textContent=(cur+1)+' / '+marks.length;
+  }
+  function run(){
+    clearMarks();
+    var term=q.value.trim();
+    if(term.length<2){ countEl.textContent=term?'type 2+':''; return; }
+    walk(content, new RegExp(esc(term),'gi'));
+    if(marks.length){ countEl.textContent='0 / '+marks.length; setCur(0); }
+    else countEl.textContent='no matches';
+  }
+  q.addEventListener('input', function(){ clearTimeout(timer); timer=setTimeout(run,160); });
+  q.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); setCur(cur+(e.shiftKey?-1:1)); } });
+  document.getElementById('next').onclick=function(){ setCur(cur+1); };
+  document.getElementById('prev').onclick=function(){ setCur(cur-1); };
+  document.getElementById('clear').onclick=function(){ q.value=''; clearMarks(); countEl.textContent=''; q.focus(); };
+  document.addEventListener('keydown', function(e){
+    if(e.key==='/' && document.activeElement!==q){ e.preventDefault(); q.focus(); }
+    if(e.key==='Escape'){ q.value=''; clearMarks(); countEl.textContent=''; }
+  });
+})();
+</script>
+</body>
+</html>

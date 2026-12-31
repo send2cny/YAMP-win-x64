@@ -1,0 +1,40 @@
+PUT THE PORTABLE PYTHON (WinPython) HERE
+========================================
+
+YAMP's launcher is a single Python script, so it needs one working python.exe.
+On a managed PC, portable WinPython is the reliable choice: it is an .exe (which
+AppLocker allows even where it blocks .cmd / .ps1), needs no install and no admin.
+
+STEP 1 - Download WinPython
+---------------------------
+  Open:  https://github.com/winpython/winpython/releases
+  From the newest release that has it, download the 64-bit "dot" build,
+  e.g.  Winpython64-3.13.x.y dot.exe   (skip releases named "wppm": no Python)
+  (the "dot" build is the small one - just Python, no extra apps).
+
+STEP 2 - Extract it INTO THIS FOLDER
+------------------------------------
+  Run the downloaded .exe (it just unzips - no admin needed) and extract here:
+        C:\dev\yamp\runtime\winpy
+  When done, a python.exe must exist somewhere under this folder, e.g.
+        C:\dev\yamp\runtime\winpy\python\python.exe
+  (The exact sub-folder name does not matter - YAMP searches for python.exe.)
+
+STEP 3 - Finish setup (five short lines)
+----------------------------------------
+  Open PowerShell in C:\dev\yamp and paste these five lines. The first finds
+  python.exe; the rest put it (and the bundled tools) on your PATH, make YAMP.pyw
+  double-clickable, install the tools, and start the servers:
+
+  $py = (gci runtime\winpy -Recurse -Filter python.exe)[0].FullName
+  & $py stack.py shortcut
+  & $py stack.py tools
+  & $py stack.py path
+  & $py stack.py start
+
+  Paste them as-is. Each line is a complete command, so all five at once (or one
+  at a time) is fine - just don't let the first line wrap. If you see a ">>"
+  prompt, press Enter on an empty line to cancel, then paste again.
+
+Then double-click YAMP.pyw for the control panel. See SETUP.md for the full guide.
+After the first run, a new terminal can just use:  python stack.py

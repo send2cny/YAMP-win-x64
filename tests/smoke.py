@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""End-to-end test of an unpacked copy: start, serve, database, branch switch, rollback, move."""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import urllib.request
+
+FAILED = 0
+DIR = None
+PORT = None
+
+
+def stack(*args):
+    r = subprocess.run([sys.executable, os.path.join(DIR, "stack.py")] + list(args))
+    if r.returncode != 0:
+        raise RuntimeError("stack %s failed" % " ".join(args))
+
+
+def check(what, test):
+    global FAILED
+    try:
+        good = test()
+    except Exception as e:
+        good = False
+        print("  " + str(e))
+    print(("PASS  " if good else "FAIL  ") + what)
+    if not good:
+        FAILED += 1
+
+
+def page(path):
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    req = urllib.request.Request("http://127.0.0.1:%s%s" % (PORT, path))
+    try:
+        with opener.open(req, timeout=15) as r:
+            return r.getcode(), r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf-8", "replace")
+
+
+def state():
+    return json.load(open(os.path.join(DIR, "runtime", "state.json")))
+
+
+def main():
+    global DIR, PORT, FAILED
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--path", required=True)
+    ap.add_argument("--other-branch", default="8.4")
+    a = ap.parse_args()
+    DIR = os.path.abspath(a.path)
+
+    try:
+        stack("start")
+        PORT = json.load(open(os.path.join(DIR, "config", "settings.json")))["httpPort"]
+        first = state()["active"]["php"]
+        webroot = os.path.join(DIR, "run", "web")
+        open(os.path.join(webroot, ".env"), "w").write("SECRET=1")
+        open(os.path.join(webroot, "smoke.php"), "w").write(r"""<?php
+mysqli_report(MYSQLI_REPORT_OFF);
+$s = json_decode(file_get_contents(__DIR__ . '/../../data/secrets.json'));
+$port = (int) ini_get('mysqli.default_port');
+$db = new mysqli('127.0.0.1', 'root', $s->mysqlRootPassword, '', $port);
+$db->query('CREATE DATABASE IF NOT EXISTS smoke');
+$db->query('CREATE TABLE IF NOT EXISTS smoke.t (v VARCHAR(20))');
+if (isset($_GET['add'])) $db->query("INSERT INTO smoke.t VALUES ('ok')");
+$row = $db->query('SELECT COUNT(*) FROM smoke.t')->fetch_row();
+$blank = @new mysqli('127.0.0.1', 'root', '', '', $port);
+echo json_encode(['rows' => (int) $row[0], 'blankRejected' => $blank->connect_errno === 1045]);
+""")
+        check("PHP runs in Apache with the expected version",
+              lambda: json.loads(page("/__stack/health")[1])["php"] == first)
+        check("welcome page: every extension loaded",
+              lambda: page("/")[0] == 200 and "<td>yes</td>" in page("/")[1] and "<td>no</td>" not in page("/")[1])
+        check("PHP writes to MariaDB", lambda: json.loads(page("/smoke.php?add=1")[1])["rows"] == 1)
+        check("MariaDB root needs its password", lambda: json.loads(page("/smoke.php")[1])["blankRejected"])
+        check("phpMyAdmin login page",
+              lambda: page("/phpmyadmin/index.php")[0] == 200 and "pma_username" in page("/phpmyadmin/index.php")[1])
+        check("dot files are hidden", lambda: page("/.env")[0] == 404)
+        check("phpMyAdmin internals are blocked", lambda: page("/phpmyadmin/vendor/autoload.php")[0] == 403)
+        stack("backup")
+
+        stack("use", a.other_branch)
+        check("switched to PHP " + a.other_branch,
+              lambda: json.loads(page("/__stack/health")[1])["php"].startswith(a.other_branch + "."))
+        stack("rollback", "php")
+        check("rolled back to PHP " + first,
+              lambda: json.loads(page("/__stack/health")[1])["php"] == first)
+
+        stack("stop")
+        moved = DIR + " moved"
+        shutil.move(DIR, moved)
+        DIR = moved
+        stack("start")
+        check("works after moving the folder, data intact",
+              lambda: json.loads(page("/smoke.php")[1])["rows"] == 1)
+    except Exception as e:
+        print("FAIL  " + str(e))
+        FAILED += 1
+    finally:
+        try:
+            stack("stop")
+        except Exception as e:
+            print(e)
+        if FAILED:
+            logs = os.path.join(DIR, "run", "logs")
+            for f in sorted(os.listdir(logs)) if os.path.isdir(logs) else []:
+                print("--- " + f)
+                print("\n".join(open(os.path.join(logs, f), encoding="utf-8", errors="replace").read().splitlines()[-40:]))
+
+    if FAILED:
+        sys.exit(1)
+    print("All checks passed.")
+
+
+if __name__ == "__main__":
+    main()

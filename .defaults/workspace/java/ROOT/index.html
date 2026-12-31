@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>YAMP — Tomcat</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem;color:#1b1f23;line-height:1.5}
+  h1{font-size:1.5rem;margin:0 0 .25rem}
+  p.sub{color:#596069;margin:0 0 1.5rem}
+  a.demo{display:inline-block;background:#0b7285;color:#fff;text-decoration:none;padding:.6rem 1rem;border-radius:6px;font-weight:600}
+  a.demo:hover{background:#095c6b}
+  .others{margin-top:1.75rem;border-top:1px solid #e6e8eb;padding-top:1rem;color:#596069;font-size:.95rem}
+  code{background:#f2f4f6;padding:.1rem .35rem;border-radius:4px}
+</style>
+<h1>YAMP — Apache Tomcat</h1>
+<p class="sub">This is the Tomcat server. There is no application at the root, so this page points you to the demo.</p>
+
+<p><a class="demo" href="/webdemo/">Open the Java OWASP demo &rarr;</a></p>
+<p style="color:#596069;font-size:.95rem">The Java servlet demo (SQL injection + reflected XSS, live against MariaDB) runs at <code>/webdemo/</code>.</p>
+
+<div class="others">
+  The same lab in the other languages runs on its own server (default ports):
+  <ul>
+    <li>PHP — <code>http://localhost:8080/code/php/vulnerable-demo/</code></li>
+    <li>Python — <code>http://localhost:8000/</code></li>
+    <li>Node.js — <code>http://localhost:3000/</code></li>
+  </ul>
+  Start any of them from the YAMP control panel.
+</div>
+</html>
