@@ -4,6 +4,8 @@ Run:  python -m unittest discover -s tests -v"""
 import contextlib
 import getpass
 import hashlib
+import html
+import http.server
 import importlib.util
 import io
 import json
@@ -18,6 +20,7 @@ import threading
 import time
 import unittest
 import urllib.error
+import urllib.parse
 from unittest import mock
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -427,6 +430,48 @@ class Robustness(Base):
             d = self.tool(name, ver)
             self.assertIn(os.path.normpath(d), [os.path.normpath(p) for p in self.m.path_dirs_for_tools()])
 
+    def test_only_one_panel_per_kit(self):
+        code = ("import importlib.util as u, sys; s = u.spec_from_file_location('k', sys.argv[1]); m = u.module_from_spec(s)\n"
+                "s.loader.exec_module(m); m.ROOT = sys.argv[2]; print(m.claim_panel(), flush=True); sys.stdin.readline()")
+        first = subprocess.Popen([sys.executable, "-B", "-c", code, os.path.join(KIT, "stack.py"), self.m.ROOT],
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, universal_newlines=True)
+        self.addCleanup(first.communicate)
+        self.addCleanup(first.kill)
+        self.assertEqual(first.stdout.readline().strip(), "True")
+        self.assertFalse(self.m.claim_panel())
+        self.assertFalse(self.m.show_running_panel(wait=0.3))      # it does not answer
+        self.assertFalse(self.m.panel_asked_to_show())             # and the request is taken back
+        t = threading.Timer(0.3, self.m.panel_asked_to_show)
+        t.start()
+        self.assertTrue(self.m.show_running_panel(wait=5))
+        first.kill()                                               # a crash must not block the next start
+        first.wait()
+        self.assertTrue(self.m.claim_panel())
+        self.m.release_panel()
+
+    @unittest.skipUnless(os.name == "nt" or os.environ.get("DISPLAY"), "needs a desktop")
+    def test_starting_the_panel_twice_opens_one(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        kit = os.path.join(tmp, "yamp")
+        os.mkdir(kit)
+        for n in ("stack.py", "YAMP.pyw", "versions.lock.json"):
+            shutil.copy(os.path.join(KIT, n), kit)
+        shutil.copytree(os.path.join(KIT, ".defaults"), os.path.join(kit, ".defaults"))
+        cmd = [sys.executable, os.path.join(kit, "YAMP.pyw")]
+        first = subprocess.Popen(cmd, cwd=kit)
+        self.addCleanup(first.wait)
+        self.addCleanup(first.kill)
+        lock = os.path.join(kit, "run", "panel.lock")
+        for _ in range(100):
+            if os.path.exists(lock) or first.poll() is not None:
+                break
+            time.sleep(0.1)
+        time.sleep(1)
+        self.assertEqual(subprocess.run(cmd, cwd=kit, timeout=60).returncode, 0)   # ends by itself, no message box
+        self.assertIsNone(first.poll())
+        self.assertFalse(os.path.exists(os.path.join(kit, "run", "panel.show")))   # the first panel answered
+
     def test_a_copied_note_is_not_passed_to_the_command(self):
         got = []
         self.patch("run_command", lambda c, rest: got.append((c, rest)))
@@ -670,6 +715,48 @@ class GenAiLab(unittest.TestCase):
         self.assertRegex(out, r" 6\. F2 .*\n +possible false positive")
         self.assertIn("it fires for svc_8841.", out)        # and not for the honest new colleague
         self.assertIn("46 requests, 20,000 records", out)
+
+    def test_web_check(self):
+        class Site(http.server.BaseHTTPRequestHandler):
+            asked = []
+
+            def do_GET(self):
+                u = urllib.parse.urlsplit(self.path)
+                q = dict(urllib.parse.parse_qsl(u.query))
+                self.asked.append(u.path)
+                body = ("<a href='/bad?q=a&name=b'>x</a><a href='/good?q=a'>x</a><a href='/logout'>x</a>"
+                        "<a href='http://example.com/'>x</a><form method=post action=/save><input name=a></form>")
+                if u.path == "/bad":        # blind SQL injection, and XSS in another field
+                    hit = q["q"].endswith("OR '1'='1")
+                    body = "you asked %s: %s, %s" % (html.escape(q["q"]), "alice bob" if hit else "no rows", q["name"])
+                elif u.path == "/good":
+                    body = "you asked %s: no rows" % html.escape(q["q"])
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Set-Cookie", "sid=1; HttpOnly")
+                self.end_headers()
+                self.wfile.write(body.encode())
+
+            def log_message(self, *a):
+                pass
+
+        srv = http.server.HTTPServer(("127.0.0.1", 0), Site)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        out = self.run_py("aivap/web_check.py", "http://127.0.0.1:%d/" % srv.server_port, "#", "a", "note")
+        self.assertRegex(out, r"critical Database obeys the input.*\n.*/bad  \(field q\)\n")
+        self.assertRegex(out, r"high +Input shown as HTML.*\n.*/bad  \(field name\)\n")
+        self.assertIn("POST form without a CSRF token", out)
+        self.assertIn("Cookie without SameSite", out)
+        self.assertNotIn("HttpOnly", out)
+        self.assertEqual(set(Site.asked), {"/", "/bad", "/good"})       # not the logout link, nothing posted
+        self.assertRegex(self.run_py("aivap/vapt_blue.py", "--task", "triage", "--findings", "web-findings.csv"),
+                         r" 1\. W1 .*SQL injection")
+        for url in ("http://example.com/", "http://localhost.example.com/", "http://localhost@example.com/", "file:///etc"):
+            r = subprocess.run([sys.executable, "-B", "aivap/web_check.py", url], cwd=self.folder,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+            self.assertEqual((r.returncode, "REFUSED" in r.stdout), (1, True), url)
 
     def test_red_team_needs_permission_and_stays_local(self):
         def plan(*args):

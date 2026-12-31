@@ -3868,6 +3868,70 @@ def relaunch_ui_windowless():
     return True
 
 
+# Two panels on one kit would start, stop and update the same servers against each other, so a kit has
+# one panel. The first holds a lock on run\panel.lock; Windows frees it when that process ends, even
+# after a crash, so nothing stale is left behind. A second start asks the first to show itself, then ends.
+_panel_lock = None
+
+
+def claim_panel():
+    """True if this process may open the panel; False if this kit's panel is already open."""
+    global _panel_lock
+    new_dir(path_of("run"))
+    try:
+        fh = open(path_of("run/panel.lock"), "a+")
+    except OSError:
+        return True   # cannot check: better a panel than none
+    try:
+        if ON_WINDOWS:
+            import msvcrt
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        fh.close()
+        return False
+    _panel_lock = fh
+    panel_asked_to_show()   # drop a request left over from an earlier panel
+    return True
+
+
+def release_panel():
+    global _panel_lock
+    if _panel_lock:
+        _panel_lock.close()
+        _panel_lock = None
+
+
+def panel_asked_to_show():
+    """True once for each request from a second start."""
+    try:
+        os.remove(path_of("run/panel.show"))
+        return True
+    except OSError:
+        return False
+
+
+def show_running_panel(wait=10):
+    """Ask the open panel to come to the front. False if it does not answer (it may have stopped responding)."""
+    if ON_WINDOWS:
+        try:
+            import ctypes
+            ctypes.windll.user32.AllowSetForegroundWindow(-1)   # we were just clicked, so we may pass this on
+        except Exception:
+            pass
+    flag = path_of("run/panel.show")
+    write_text(flag, "")
+    end = time.time() + wait
+    while time.time() < end:
+        if not os.path.exists(flag):
+            return True
+        time.sleep(0.1)
+    return not panel_asked_to_show()
+
+
 def run_ui():
     import queue
     import threading
@@ -3875,6 +3939,15 @@ def run_ui():
     import tkinter as tk
     from tkinter import messagebox, scrolledtext, filedialog
 
+    if not claim_panel():
+        if not show_running_panel():
+            hidden = tk.Tk()
+            hidden.withdraw()
+            messagebox.showwarning("YAMP", "The YAMP control panel is already open, but it is not answering.\n\n"
+                                   "Wait a moment and try again. If that does not help, end 'pythonw.exe' in "
+                                   "Task Manager, then open YAMP again.")
+            hidden.destroy()
+        return
     workspace()
     s = settings()
     http_port, mysql_port = s["httpPort"], s["mysqlPort"]
@@ -6516,6 +6589,21 @@ def run_ui():
         root.bind("<Destroy>", lambda e: _tray_post(WM_QUITICON) if e.widget is root else None)
         _drain_tray()
 
+    def _watch_second_start():      # YAMP was started again: show this window instead
+        if panel_asked_to_show():
+            if root.state() in ("iconic", "withdrawn"):
+                _restore_window()
+            try:
+                root.attributes("-topmost", True)
+                root.lift()
+                root.focus_force()
+                root.after(300, lambda: root.attributes("-topmost", False))
+            except tk.TclError:
+                pass
+            log("YAMP is already open, so the second start only brought this window to the front.")
+        root.after(300, _watch_second_start)
+
+    _watch_second_start()
     root.protocol("WM_DELETE_WINDOW", on_quit)
     pump_log()
     refresh()
@@ -6526,7 +6614,10 @@ def run_ui():
         root.minsize(max(720, root.winfo_reqwidth()), max(760, root.winfo_reqheight()))
     except Exception:
         pass
-    root.mainloop()
+    try:
+        root.mainloop()
+    finally:
+        release_panel()
 
 
 # ---------------------------------------------------------------- command line

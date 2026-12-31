@@ -93,6 +93,7 @@ The lab does not sandbox the server process. Real clients should also limit its 
 | `python aivap\codegen_secure.py` | scans two AI-written functions: one is rejected. Add file names to scan your own; `--real` lets a real model write them |
 | `python aivap\vapt_blue.py` | ranks findings, drafts a detection rule and tries it on a log, then traces the account. Use `--task`, `--findings` and `--logs` for your own data |
 | `python aivap\vapt_red.py --roe signed` | prints a test plan for your own system on this computer. Without `--roe signed` it refuses |
+| `python aivap\web_check.py http://localhost:8088/` | a small web check (DAST baseline) of your own running site: headers, cookies, forms, SQL injection and XSS. Python only. It writes `web-report.html` and `web-findings.csv`, which `vapt_blue.py --task triage --findings` can rank |
 
 `vapt_blue.py` and `vapt_red.py` use fixed rules in place of an AI, so every step can be checked. The
 scanner is a short teaching list; use Semgrep or CodeQL for real projects. Test only systems you own or

@@ -113,7 +113,8 @@ virtual hosts, `settings.json`) and **Logs** (opens the error/access logs). Belo
 **Shell** (a prompt with `php` and `mysql` on the PATH), **DB password**, **Update PHP**,
 **Backup**, and **Quit**. When a port is taken, it names the program holding it and offers a
 **Free port** button. **DB password** shows the MariaDB `root` password used to log into
-phpMyAdmin (it is random, not blank). Double-clicking `stack.py` opens a text menu instead.
+phpMyAdmin (it is random, not blank). Double-clicking `stack.py` opens a text menu instead. Each kit opens one panel: starting
+it again brings the open panel to the front.
 
 | Address | What |
 |---|---|
@@ -227,7 +228,7 @@ and the OWASP lists. Run them from **Shell**.
   **and** migration.
 - **`workspace\python\genai-lab`** — `python lab.py --list`: all ten OWASP LLM risks (LLM01–LLM10), each run
   against a vulnerable and a defended assistant, with logs to investigate. Offline, or `--real`. It also has
-  `mcp\hardened_client.py` (six attacks through MCP tools) and `aivap\` (scanning AI-written code,
+  `mcp\hardened_client.py` (six attacks through MCP tools) and `aivap\` (a small web check of your own site, scanning AI-written code,
   triage and hunting for the blue team, an authorised test plan for the red team).
 - **`workspace\python\agentic-lab`** — `python agent.py --list`: all ten OWASP agentic risks
   (ASI01–ASI10), each run against a vulnerable and a defended agent, with logs to investigate.
