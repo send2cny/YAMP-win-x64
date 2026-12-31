@@ -4412,6 +4412,10 @@ def run_ui():
     def netstat():
         log("---- ports ----")
         report = list(services)
+        if tool_dir("nginx"):
+            report.append(("nginx", "Nginx", nginx_port))
+        report += [("demo-python", "Python", s.get("demoPythonPort", 8000)),
+                   ("demo-node", "Node", s.get("demoNodePort", 3000))]
         if https_on:
             report.append(("apache", "HTTPS", https_port))   # same Apache process, TLS port
             if tool_dir("nginx"):
@@ -5309,13 +5313,18 @@ def run_ui():
         ("\U0001F680 Getting started", "Double-click YAMP.pyw for this control panel, or run "
          "'python stack.py' in a terminal for the command-line menu. First-time setup is in SETUP.md. "
          "For the full step-by-step guide with diagrams, click \"Open the illustrated configuration "
-         "guide\" below. The panel has three zones: the stacks (top), the global action grid (bottom), "
-         "and the Activity log."),
+         "guide\" below. The panel has three zones: the stacks (top), the Activity log (bottom left) and the "
+         "Actions buttons (bottom right). Start all starts MariaDB, Apache and Tomcat; start Stack 3 from "
+         "its own card."),
+        ("\U0001F5D4 One panel, and the tray", "Each kit opens one panel. If you double-click YAMP.pyw "
+         "again, the open panel comes to the front. Minimising sends the panel to the system tray (near the "
+         "clock): click the icon to bring it back, or right-click it for Show YAMP and Quit. To minimise to "
+         "the taskbar instead, change it in Settings -> Server settings."),
         ("\U0001F5C2 The three stacks", "YAMP runs three independent web stacks that share ONE MariaDB: "
          "Stack 1 = Apache + PHP (:%d / :%d HTTPS); Stack 2 = Tomcat + Java (:%d); Stack 3 = Nginx + "
-         "Python + Node.js (:%d). Each stack is a single card with Start/Stop, Admin, Config and Logs. "
-         "MariaDB sits on top as the shared database (:%d)."
-         % (http_port, https_port, tcp, nginx_port, mysql_port)),
+         "Python + Node.js (:%d / :%d HTTPS). Each stack is a single card with Start/Stop, Admin, Config, "
+         "Logs and Status. MariaDB sits on top as the shared database (:%d)."
+         % (http_port, https_port, tcp, nginx_port, nginx_https, mysql_port)),
         ("\U0001F310 Stack 1 - Apache + PHP", "Start the Apache card, then Admin opens: the site over "
          "http://localhost:%d/ and https://localhost:%d/, the PHP demo, phpMyAdmin, and Apache's Server "
          "status (/server-status) and Server info (/server-info). Your PHP lives in workspace\\php\\ and "
@@ -5331,11 +5340,14 @@ def run_ui():
          "them at /python/ and /node/. Admin also opens Nginx's status page. Install libraries once with "
          "'python stack.py deps python' / 'deps node'. Install Nginx itself from Tools if the card says "
          "it isn't installed." % (s.get("demoPythonPort", 8000), s.get("demoNodePort", 3000), nginx_port)),
-        ("\U0001F527 Tools, versions and CVEs", "Each row has Install/Add and Status. Install/Add opens "
+        ("\U0001F527 Tools, versions and CVEs", "Each row has Install/Add and Status, and the "
+         "languages also have Packages. Install/Add opens "
          "a version chooser - pick any offered release (each tagged Supported or EOL from endoflife.date) "
          "or Install latest. Status shows a server's PID with Start/Stop/Restart and the installed "
          "versions (Activate = make active and run). The Security check button lists installed vs latest "
-         "stable, release-line support and known advisories (OSV). Java keeps JDK 21 (runtime) and JDK 25 "
+         "stable, release-line support and known advisories (OSV) for the Java libraries and your project "
+         "packages. Syft (SBOM) and Grype (vulnerability scan) run in the YAMP Shell; run 'grype db update' "
+         "once first. Java keeps JDK 21 (runtime) and JDK 25 "
          "(labs) side by side."),
         ("\u2699 Settings - overview", "The Settings button consolidates configuration: Server settings "
          "(ports, HTTPS, config files); Apache virtual hosts; Nginx reverse proxy & load balancing; "
@@ -5353,6 +5365,9 @@ def run_ui():
          "edit or delete the accounts allowed into /manager/html: username, password and roles "
          "(manager-gui, manager-script, manager-status, manager-jmx). Stored in config\\tomcat-users.json; "
          "restart Tomcat to apply. Keep at least one account."),
+        ("\U0001F464 Settings - Accounts and API keys", "Settings -> Accounts stores your Git name and "
+         "GitHub sign-in, and the API keys that the GenAI labs read. They are kept in data\\secrets.json, "
+         "readable only by your Windows account. The labs work offline without a key. Never share a key."),
         ("\U0001F41E Debuggers", "Settings -> Debug -> Set up all debuggers installs Xdebug (matched to "
          "your exact PHP build and verified before it is enabled, so a mismatch can't stop Apache) and "
          "debugpy, and writes workspace\\.vscode\\launch.json with a profile per language. In VS Code, "
@@ -5367,17 +5382,19 @@ def run_ui():
         ("\U0001F6E1 Security - WAF and bills of materials", "The Security menu turns the ModSecurity WAF "
          "off, to detection-only, or to blocking, and generates SBOM / CBOM / AIBOM (CycloneDX). Example: "
          "with WAF blocking, requesting the PHP demo with ?q=' OR '1'='1 returns HTTP 403 and logs a deny "
-         "rule in run\\logs\\modsec_audit.log."),
+         "rule in run\\logs\\modsec_audit.log. The WAF covers Apache only, not Tomcat or Nginx."),
         ("\U0001F504 Updates and backup", "Tools -> Check for updates / Update everything patches PHP, "
          "Apache, MariaDB, phpMyAdmin and every developer tool you have installed. Settings -> Back up all databases dumps "
-         "every database to the backups folder."),
+         "every database to data\\backups. To go back one version: Tools -> Status -> Roll back, or "
+         "'python stack.py rollback php'."),
         ("\U0001F4C1 Files and Terminal", "Files opens the kit folder or your workspace. Terminal opens a "
-         "Shell with php, mariadb, node and java on PATH, or Git Bash. Netstat lists every stack port and "
-         "whether it is free or held (with a one-click Free port)."),
+         "YAMP Shell (Command Prompt with php, mysql, openssl, composer, node, java, syft and grype ready), or "
+         "Git Bash. Netstat lists every stack port and whether it is free or held. When another program "
+         "holds a server's port, its card shows a Free port button."),
         ("\u2328 Ports and settings.json", "All ports live in config\\settings.json (Settings -> Server "
          "settings, or any Config menu): httpPort %d, httpsPort %d, mysqlPort %d, tomcatPort %d, "
-         "nginxPort %d. Set \"https\": false to turn TLS off. Restart the servers after a change."
-         % (http_port, https_port, mysql_port, tcp, nginx_port)),
+         "nginxPort %d, nginxHttpsPort %d. Set \"https\": false to turn TLS off. Restart the servers after a change."
+         % (http_port, https_port, mysql_port, tcp, nginx_port, nginx_https)),
         ("\U0001F4E6 Packages & environments", "Tools -> a language -> Packages manages dependencies for a "
          "project folder with the right tool (Composer / pip+venv / Maven / npm). Each folder is its own "
          "environment; Set as active ties it to the stack, Export generates the manifest "
@@ -5385,7 +5402,7 @@ def run_ui():
          "shows the active environment and its dependencies."),
         ("\U0001F4CB What's installed (readiness)", "Tools -> What's installed? lists every core component "
          "(PHP, Apache, MariaDB, phpMyAdmin, CA) and developer tool (Python, Git, VS Code, Node, Java 21/25, "
-         "Maven, Tomcat, Nginx, BouncyCastle, JDBC, Composer) as installed or missing, with one button to "
+         "Maven, Tomcat, Nginx, BouncyCastle, JDBC, Syft, Grype, Chromium, Composer) as installed or missing, with one button to "
          "Install everything missing for a full environment."),
         ("\U0001F310 Auto virtual hosts", "Auto Hosts (bottom) scans workspace\\php, \\static, \\java, "
          "\\python, \\node and maps each project to a friendly host: PHP/static -> Apache name-based vhost, "
@@ -5400,6 +5417,12 @@ def run_ui():
          "not deploy the Tomcat Manager or the Java demo, turns Xdebug off and sets the WAF to blocking. "
          "Turning it OFF puts your WAF and Xdebug settings back. Expose only one hardened app on its own "
          "port, with your own auth in front."),
+        ("\U0001F393 Security labs", "Run these from the YAMP Shell, in your workspace folder. "
+         "php\\vulnerable-demo: a web page to attack and fix. php\\secure-app: a hardened app "
+         "('php cli.php setup'). pqc: quantum-safe certificates and TLS. python\\genai-lab: the OWASP LLM "
+         "risks ('python lab.py --list'), MCP attacks and aivap\\web_check.py, a small web check of your "
+         "own site. python\\agentic-lab: the OWASP agentic risks ('python agent.py --list'). Each folder "
+         "has a README. Test only systems that you own or may test."),
         ("\U0001F5D2 Activity log", "The Activity pane is selectable: drag to select, Ctrl+C to copy, or "
          "right-click for Copy / Select all / Save activity as / Open the log file / Clear. Everything is "
          "also written with timestamps to run\\logs\\panel-activity.log."),
@@ -7603,30 +7626,35 @@ def demo_command(lang, action):
 
 HELP = """YAMP · Apache + MariaDB + PHP
 
-  python stack.py setup [latest]    install the developer tools ("start" installs the servers)
+  python stack.py setup [latest]    install the developer tools, same as "tools" ("start" installs the servers)
   python stack.py path              add Python + every installed tool to your PATH (Windows, no admin)
   python stack.py demo python|node|java start|stop   run a workspace web-demo server (no window)
+  python stack.py nginx             test the Nginx configuration, then start Nginx (Stack 3)
   python stack.py shortcut          make YAMP.pyw double-clickable (per-user, no admin)
-  python stack.py ui                control panel (start/stop, status, free a busy port)
+  python stack.py ui                control panel (one per kit: a second start shows the open one)
   python stack.py start | stop | restart | status
   python stack.py check             compare installed versions with the publishers
   python stack.py update php        patch PHP now (also: apache, mysql, phpmyadmin, cacert, all installed: all)
   python stack.py use 8.6           move to another PHP branch
   python stack.py rollback php      return to the version before the last update
-  python stack.py shell             command prompt with php and mysql on the PATH
+  python stack.py shell             YAMP Shell: php, mysql, openssl, composer and the tools on the PATH
   python stack.py mysql             MariaDB client
   python stack.py password [reset]  show or replace the MariaDB root password
   python stack.py backup            dump all databases into data\\backups\\
   python stack.py import x.sql [db] load a dump, for example from XAMPP
   python stack.py doctor            look for common problems
-  python stack.py tools [latest]    install the bundled Python, Git and VSCodium
+  python stack.py tools [latest]    install the developer tools: Git, VSCodium, Node, Java 21 + 25, Tomcat,
+                                    Nginx, Maven, Syft, Grype and more
   python stack.py tool <name> list|install|use VER   per-tool: versions + switch (multi-version)
   python stack.py deps python|node|java|php   install a language's libraries (MariaDB driver, ORM)
   python stack.py mvn <args>        run Maven (AppLocker-safe), e.g. mvn -f path\\pom.xml package
   python stack.py composer <args>   run Composer in the current folder, e.g. composer install
-  python stack.py waf on|off|block  Web Application Firewall (ModSecurity + OWASP CRS)
+  python stack.py debug [off]       set up the debuggers (Xdebug, debugpy, VS Code) | turn Xdebug off
+  python stack.py secure            security check: updates, end-of-life versions, known advisories
+  python stack.py waf on|off|detect|block|status   Web Application Firewall (ModSecurity + OWASP CRS)
                                     add --trust if Apache Lounge has no published checksum
   python stack.py bom               write CycloneDX SBOM, CBOM and AIBOM into bom\\
+  python stack.py help              show this list
 """
 
 

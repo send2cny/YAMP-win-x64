@@ -96,7 +96,8 @@
 <a class="lvl-h2" href="#debug">9 · Debuggers ⚙ Settings → Debug</a>
 <a class="lvl-h2" href="#certs">10 · Certificates &amp; TLS ⚙ Settings → Certificates</a>
 <a class="lvl-h2" href="#security">11 · Security — WAF &amp; bills of materials 🛡 Security</a>
-<a class="lvl-h2" href="#cli">12 · Command line</a></nav>
+<a class="lvl-h2" href="#cli">12 · Command line</a>
+<a class="lvl-h2" href="#labs">13 · Security labs</a></nav>
   <div class="main">
     <div class="bar">
       <img src="yamp-logo.svg" alt="YAMP" width="24" height="24" style="flex:0 0 auto">
@@ -130,12 +131,13 @@
 <a href="#certs">10 · Certificates &amp; TLS</a>
 <a href="#security">11 · Security (WAF, SBOM)</a>
 <a href="#cli">12 · Command line</a>
+<a href="#labs">13 · Security labs</a>
 </nav>
 <h2  id="intro" data-h="1">1 · What YAMP is</h2>
 <p>YAMP is a single Python launcher (<code>stack.py</code>) that runs a complete local web-development
 stack on Windows 11 with <strong>no installer and no admin rights</strong>. Everything lives in one
-folder; nothing is written to <code>Program Files</code> or the registry, so it runs on locked-down
-managed PCs. One control panel manages <strong>three independent web stacks that all share one
+folder and nothing is written to <code>Program Files</code>, so it runs on locked-down managed PCs. Only
+your own Windows account settings change: your PATH, and the double-click for <code>YAMP.pyw</code>. One control panel manages <strong>three independent web stacks that all share one
 MariaDB database</strong>:</p>
 <figure>
 <svg style="max-width:720px" viewbox="0 0 720 300" width="100%" xmlns="http://www.w3.org/2000/svg">
@@ -153,7 +155,7 @@ MariaDB database</strong>:</p>
 <rect class="b" height="90" rx="10" width="210" x="490" y="20"></rect>
 <text class="t" x="504" y="48">Stack 3 · Proxy</text>
 <text class="s" x="504" y="70">Nginx → Python + Node</text>
-<text class="s" x="504" y="90">:8081  /python/ /node/</text>
+<text class="s" x="504" y="90">:8081 / :8444 (HTTPS)</text>
 <path class="ln" d="M125 110 L125 170 L360 170"></path>
 <path class="ln" d="M360 110 L360 170"></path>
 <path class="ln" d="M595 110 L595 170 L360 170"></path>
@@ -165,11 +167,11 @@ MariaDB database</strong>:</p>
 </figure>
 <h2  id="install" data-h="1">2 · Install &amp; first run</h2>
 <ol>
-<li>Unzip the kit anywhere you can write, e.g. <code>C:\dev\yamp</code> (a USB stick or your Documents folder is fine).</li>
+<li>Right-click the ZIP → <strong>Properties</strong> → <strong>Unblock</strong>, then extract it to a short path on a local disk, e.g. <code>C:\dev\yamp</code>. Do not use OneDrive or a network drive.</li>
 <li>If <code>python</code> is not recognised, drop a WinPython build into <code>runtime\winpy\</code> (see <code>_PASTE-WINPYTHON-HERE.txt</code>), then from a PowerShell prompt in the kit folder run:
     <pre><code>$py = (gci runtime\winpy -Recurse -Filter python.exe)[0].FullName
 &amp; $py stack.py shortcut   # makes YAMP.pyw double-clickable
-&amp; $py stack.py tools      # installs Git, VS Code, Node, Java, Tomcat, Nginx…
+&amp; $py stack.py tools      # installs Git, VS Code, Node, Java, Tomcat, Nginx, Syft, Grype…
 &amp; $py stack.py path       # puts the tools on your PATH
 &amp; $py stack.py deps python # Python demo libraries (PyMySQL, SQLAlchemy, Flask)
 &amp; $py stack.py deps node   # Node demo libraries (mysql2, Knex, Express)
@@ -177,45 +179,69 @@ MariaDB database</strong>:</p>
 &amp; $py stack.py start      # starts the servers</code></pre></li>
 <li><strong>Open a NEW PowerShell window</strong> (PATH changes only apply to new terminals) and check
       <code>git --version</code>, <code>node --version</code>, <code>java -version</code> all resolve.</li>
-<li>Double-click <strong>YAMP.pyw</strong> to open the control panel.</li>
+<li>Double-click <strong>YAMP.pyw</strong> to open the control panel. Each kit opens one panel: a second
+      double-click brings the open panel to the front.</li>
 </ol>
 <div class="note">💡 First run downloads a few hundred MB. On a campus network that inspects TLS, do
   <a href="#certs">step 10 (trust the campus CA)</a> first if downloads fail with
   <code>SELF_SIGNED_CERT_IN_CHAIN</code>.</div>
 <h2  id="panel" data-h="1">3 · The control panel</h2>
-<p>The panel has three zones: the <strong>stacks</strong> (top), then the <strong>global action grid</strong>
-(bottom), then the <strong>Activity log</strong>.</p>
+<p>The panel has three zones: the <strong>stacks</strong> (top), the <strong>Activity log</strong> (bottom left)
+and the <strong>Actions</strong> buttons (bottom right).</p>
 <figure>
-<svg style="max-width:720px" viewbox="0 0 720 360" width="100%" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:720px" viewbox="0 0 720 544" width="100%" xmlns="http://www.w3.org/2000/svg">
 <style>.row{fill:#fff;stroke:#e2e6ea;stroke-width:1.5}.h{font:600 12px Segoe UI,Arial;fill:#0b7285}
          .n{font:600 13px Segoe UI,Arial;fill:#1b2430}.g{fill:#f7f8f9;stroke:#c8ccd0}
          .gt{font:11px Segoe UI,Arial;fill:#1b2430}.dot{fill:#1a7f37}</style>
 <text class="h" x="16" y="18">Shared database — MariaDB</text>
 <rect class="row" height="40" rx="6" width="696" x="12" y="24"></rect><circle class="dot" cx="30" cy="44" r="5"></circle>
 <text class="n" x="46" y="48">MariaDB</text>
-<rect class="g" height="22" rx="4" width="52" x="470" y="33"></rect><text class="gt" x="482" y="48">Stop</text>
-<rect class="g" height="22" rx="4" width="56" x="528" y="33"></rect><text class="gt" x="538" y="48">Admin</text>
-<rect class="g" height="22" rx="4" width="56" x="590" y="33"></rect><text class="gt" x="600" y="48">Config</text>
-<rect class="g" height="22" rx="4" width="46" x="652" y="33"></rect><text class="gt" x="660" y="48">Logs</text>
+<rect class="g" height="22" rx="4" width="48" x="415" y="33"></rect><text class="gt" x="423" y="48">Start</text>
+<rect class="g" height="22" rx="4" width="54" x="468" y="33"></rect><text class="gt" x="476" y="48">Admin</text>
+<rect class="g" height="22" rx="4" width="54" x="527" y="33"></rect><text class="gt" x="535" y="48">Config</text>
+<rect class="g" height="22" rx="4" width="46" x="586" y="33"></rect><text class="gt" x="594" y="48">Logs</text>
 <text class="h" x="16" y="88">Stack 1 · Web — Apache + PHP</text>
 <rect class="row" height="40" rx="6" width="696" x="12" y="94"></rect><circle class="dot" cx="30" cy="114" r="5"></circle>
 <text class="n" x="46" y="118">Apache</text>
+<rect class="g" height="22" rx="4" width="48" x="415" y="103"></rect><text class="gt" x="423" y="118">Start</text>
+<rect class="g" height="22" rx="4" width="54" x="468" y="103"></rect><text class="gt" x="476" y="118">Admin</text>
+<rect class="g" height="22" rx="4" width="54" x="527" y="103"></rect><text class="gt" x="535" y="118">Config</text>
+<rect class="g" height="22" rx="4" width="46" x="586" y="103"></rect><text class="gt" x="594" y="118">Logs</text>
+<rect class="g" height="22" rx="4" width="54" x="637" y="103"></rect><text class="gt" x="645" y="118">Status</text>
 <text class="h" x="16" y="158">Stack 2 · Java — Tomcat</text>
 <rect class="row" height="40" rx="6" width="696" x="12" y="164"></rect><circle class="dot" cx="30" cy="184" r="5"></circle>
 <text class="n" x="46" y="188">Tomcat</text>
+<rect class="g" height="22" rx="4" width="48" x="415" y="173"></rect><text class="gt" x="423" y="188">Start</text>
+<rect class="g" height="22" rx="4" width="54" x="468" y="173"></rect><text class="gt" x="476" y="188">Admin</text>
+<rect class="g" height="22" rx="4" width="54" x="527" y="173"></rect><text class="gt" x="535" y="188">Config</text>
+<rect class="g" height="22" rx="4" width="46" x="586" y="173"></rect><text class="gt" x="594" y="188">Logs</text>
+<rect class="g" height="22" rx="4" width="54" x="637" y="173"></rect><text class="gt" x="645" y="188">Status</text>
 <text class="h" x="16" y="228">Stack 3 · Proxy — Nginx + Python + Node.js</text>
 <rect class="row" height="40" rx="6" width="696" x="12" y="234"></rect><circle class="dot" cx="30" cy="254" r="5"></circle>
 <text class="n" x="46" y="258">Nginx + Python + Node</text>
-<rect class="g" height="26" rx="4" width="150" x="20" y="292"></rect><text class="gt" x="34" y="309">▶ Start all</text>
-<rect class="g" height="26" rx="4" width="150" x="190" y="292"></rect><text class="gt" x="204" y="309">📁 Files</text>
-<rect class="g" height="26" rx="4" width="150" x="360" y="292"></rect><text class="gt" x="374" y="309">⌨ Terminal</text>
-<rect class="g" height="26" rx="4" width="150" x="530" y="292"></rect><text class="gt" x="544" y="309">🛡 Security</text>
-<rect class="g" height="26" rx="4" width="150" x="20" y="324"></rect><text class="gt" x="34" y="341">🔧 Tools</text>
-<rect class="g" height="26" rx="4" width="150" x="190" y="324"></rect><text class="gt" x="204" y="341">⚙ Settings</text>
-<rect class="g" height="26" rx="4" width="150" x="360" y="324"></rect><text class="gt" x="374" y="341">❓ Help</text>
-<rect class="g" height="26" rx="4" width="150" x="530" y="324"></rect><text class="gt" x="544" y="341">✖ Quit</text>
+<rect class="g" height="22" rx="4" width="48" x="415" y="243"></rect><text class="gt" x="423" y="258">Start</text>
+<rect class="g" height="22" rx="4" width="54" x="468" y="243"></rect><text class="gt" x="476" y="258">Admin</text>
+<rect class="g" height="22" rx="4" width="54" x="527" y="243"></rect><text class="gt" x="535" y="258">Config</text>
+<rect class="g" height="22" rx="4" width="46" x="586" y="243"></rect><text class="gt" x="594" y="258">Logs</text>
+<rect class="g" height="22" rx="4" width="54" x="637" y="243"></rect><text class="gt" x="645" y="258">Status</text>
+<rect class="row" height="246" rx="6" width="400" x="16" y="288"></rect><text class="h" x="30" y="310">Activity log</text>
+<text class="h" x="436" y="300">Actions</text>
+<rect class="g" height="26" rx="4" width="126" x="436" y="308"></rect><text class="gt" x="448" y="325">▶ Start all</text>
+<rect class="g" height="26" rx="4" width="126" x="570" y="308"></rect><text class="gt" x="582" y="325">⏹ Stop all</text>
+<rect class="g" height="26" rx="4" width="126" x="436" y="340"></rect><text class="gt" x="448" y="357">🔌 Netstat</text>
+<rect class="g" height="26" rx="4" width="126" x="570" y="340"></rect><text class="gt" x="582" y="357">📁 Files</text>
+<rect class="g" height="26" rx="4" width="126" x="436" y="372"></rect><text class="gt" x="448" y="389">⌨ Terminal</text>
+<rect class="g" height="26" rx="4" width="126" x="570" y="372"></rect><text class="gt" x="582" y="389">🛡 Security</text>
+<rect class="g" height="26" rx="4" width="126" x="436" y="404"></rect><text class="gt" x="448" y="421">🔧 Tools</text>
+<rect class="g" height="26" rx="4" width="126" x="570" y="404"></rect><text class="gt" x="582" y="421">📝 VS Code</text>
+<rect class="g" height="26" rx="4" width="126" x="436" y="436"></rect><text class="gt" x="448" y="453">🌐 Chromium</text>
+<rect class="g" height="26" rx="4" width="126" x="570" y="436"></rect><text class="gt" x="582" y="453">⚙ Settings</text>
+<rect class="g" height="26" rx="4" width="126" x="436" y="468"></rect><text class="gt" x="448" y="485">🌐 Auto Hosts</text>
+<rect class="g" height="26" rx="4" width="126" x="570" y="468"></rect><text class="gt" x="582" y="485">🔒 Harden</text>
+<rect class="g" height="26" rx="4" width="126" x="436" y="500"></rect><text class="gt" x="448" y="517">❓ Help</text>
+<rect class="g" height="26" rx="4" width="126" x="570" y="500"></rect><text class="gt" x="582" y="517">✖ Quit</text>
 </svg>
-<figcaption>Each stack is one card with <b>Start/Stop · Admin · Config · Logs</b>. The bottom grid holds global actions.</figcaption>
+<figcaption>Each stack is one card with <b>Start/Stop · Admin · Config · Logs · Status</b> (MariaDB has no Status). VS Code and Chromium appear when they are installed.</figcaption>
 </figure>
 <table>
 <tr><th>Control</th><th>What it does</th></tr>
@@ -223,6 +249,17 @@ MariaDB database</strong>:</p>
 <tr><td><span class="ico">🌐</span> Admin</td><td>Menu of that stack's web pages (default page, demos, phpMyAdmin, Tomcat Manager, status pages).</td></tr>
 <tr><td><span class="ico">📝</span> Config</td><td>Opens the stack's config files in VS Code (httpd.conf, php.ini, server.xml, nginx.conf, settings.json).</td></tr>
 <tr><td><span class="ico">📋</span> Logs</td><td>Opens that stack's error/access logs.</td></tr>
+<tr><td><span class="ico">📦</span> Status</td><td>Shows the active package folder for the stack's language, and its packages.</td></tr>
+</table>
+<table>
+<tr><th>Action</th><th>What it does</th></tr>
+<tr><td>Start all / Stop all</td><td>Start all runs MariaDB, Apache and Tomcat; start Stack 3 from its own card. Stop all stops everything.</td></tr>
+<tr><td>Netstat</td><td>Lists every stack port and what is using it. If another program holds a server's port, its card shows <strong>Free port</strong>.</td></tr>
+<tr><td>Files / Terminal</td><td>Open the kit folder or your workspace / open the YAMP Shell (php, mysql, openssl, composer, node, java, syft and grype ready) or Git Bash.</td></tr>
+<tr><td>Security</td><td>WAF and bills of materials (<a href="#security">§11</a>).</td></tr>
+<tr><td>Tools / Settings</td><td>Versions and updates (<a href="#tools">§7</a>) / configuration, accounts and backup (<a href="#settings">§8</a>).</td></tr>
+<tr><td>Auto Hosts / Harden</td><td>Friendly addresses (<a href="#autohosts">§8c</a>) / protection before you use a tunnel (<a href="#harden">§8d</a>).</td></tr>
+<tr><td>Quit</td><td>Closes the panel. Minimising it sends it to the system tray: click the icon to bring it back.</td></tr>
 </table>
 <h2  id="stack1" data-h="1">4 · Stack 1 — Apache + PHP</h2>
 <ol>
@@ -259,7 +296,7 @@ demo (<code>:3000</code>) and, when installed, Nginx (<code>:8081</code>) which 
   two Flask apps on <code>:5001</code> and <code>:5002</code>.</div>
 <h2  id="tools" data-h="1">7 · Tools, versions &amp; CVEs <span class="pill">🔧 Tools</span></h2>
 <p>The Tools window manages every runtime and tool. Each row has <strong>Install/Add</strong> and
-<strong>Status</strong>.</p>
+<strong>Status</strong>; languages also have <strong>Packages</strong> (<a href="#packages">§8b</a>).</p>
 <ol>
 <li><strong>Install / Add</strong> opens a <em>version chooser</em>. Pick any offered release — each is
       tagged <strong>[Supported]</strong> or <strong>[EOL — avoid]</strong> from endoflife.date — or press
@@ -268,9 +305,13 @@ demo (<code>:3000</code>) and, when installed, Nginx (<code>:8081</code>) which 
       <strong>Start / Stop / Restart</strong>, and the installed versions — <strong>Activate</strong> makes
       a version active and runs it.</li>
 <li><strong>🛡 Security check</strong> (top of the window) lists installed vs latest stable, release-line
-      support (endoflife.date) and known advisories (OSV) for the Java libraries.</li>
-<li><strong>Check for updates</strong> / <strong>Update everything</strong> patch all of it.</li>
+      support (endoflife.date) and known advisories (OSV) for the Java libraries and your project packages.</li>
+<li><strong>What's installed?</strong> lists every part as installed or missing, and can install what is missing.</li>
+<li><strong>Check for updates</strong> / <strong>Update everything</strong> patch all of it.
+      <strong>Status → Roll back</strong> returns a server part to its earlier version.</li>
 </ol>
+<div class="note">🔎 <b>Syft</b> (SBOM) and <b>Grype</b> (vulnerability scan) run in the YAMP Shell. Run
+  <code>grype db update</code> once first: it downloads about 250 MB and needs 5 GB of disk space.</div>
 <div class="note">☕ <b>Java</b> keeps <strong>JDK 21</strong> (the Tomcat/Maven runtime) and <strong>JDK 25</strong>
   (crypto / PQC labs) side by side under one "Java" row.</div>
 <div class="warn">⚠️ "Supported / EOL" is the honest signal — a literal "zero CVE" guarantee isn't possible
@@ -279,7 +320,12 @@ demo (<code>:3000</code>) and, when installed, Nginx (<code>:8081</code>) which 
 <p>The Settings menu consolidates configuration. Each change applies when you restart the stack it belongs to.</p>
 <h3  id="s10" data-h="1">Server settings</h3>
 <p>Every service <strong>port</strong>, the <strong>listen address</strong>, and the <strong>HTTPS</strong>
-switch, written to <code>config\settings.json</code>, plus one-click links to each config file.</p>
+switch, written to <code>config\settings.json</code>, plus one-click links to each config file. Here you also
+choose whether links open in the portable Chromium, and whether the panel minimises to the system tray.</p>
+<h3  id="accounts" data-h="1">👤 Accounts, database password and backup</h3>
+<p><strong>Accounts</strong> stores your Git name, GitHub sign-in and the API keys that the AI labs read, in
+<code>data\secrets.json</code> (readable only by your Windows account). <strong>Database password</strong> shows the
+MariaDB <code>root</code> password. <strong>Back up all databases now</strong> saves them into <code>data\backups</code>.</p>
 <h3  id="s11" data-h="1">🌐 Apache virtual hosts</h3>
 <ol>
 <li>Add a host: <strong>Name</strong>, <strong>ServerName</strong>, a <strong>free Port</strong> (not one
@@ -360,6 +406,8 @@ authentication in front — a tunnel URL is not a password.</p>
       build and verified before it's enabled, so a mismatch can't stop Apache) and <strong>debugpy</strong>,
       and writes <code>workspace\.vscode\launch.json</code> with a profile per language.</li>
 <li>In VS Code, install the <em>PHP Debug</em> and <em>Python</em> extensions, then press F5.</li>
+<li>If <code>xdebug.org</code> is blocked, download the matching <code>php_xdebug</code> DLL on another PC, put it in
+      your YAMP folder and run the setup again.</li>
 </ol>
 <h2  id="certs" data-h="1">10 · Certificates &amp; TLS <span class="pill">⚙ Settings → Certificates</span></h2>
 <ol>
@@ -372,7 +420,7 @@ authentication in front — a tunnel URL is not a password.</p>
 <h2  id="security" data-h="1">11 · Security — WAF &amp; bills of materials <span class="pill">🛡 Security</span></h2>
 <table>
 <tr><th>Action</th><th>Effect</th></tr>
-<tr><td>WAF: off / detection / blocking</td><td>ModSecurity + OWASP CRS in front of Apache/PHP.</td></tr>
+<tr><td>WAF: off / detection / blocking</td><td>ModSecurity + OWASP CRS in front of Apache/PHP. It does not cover Tomcat or Nginx.</td></tr>
 <tr><td>Generate SBOM / CBOM / AIBOM</td><td>CycloneDX software, crypto and AI bills of materials into <code>bom\</code>.</td></tr>
 </table>
 <div class="eg">📌 <b>Example (A03 Injection).</b> With WAF <em>blocking</em>, requesting the PHP demo with
@@ -380,19 +428,40 @@ authentication in front — a tunnel URL is not a password.</p>
   <code>run\logs\modsec_audit.log</code>.</div>
 <p><b>How it's configured.</b> Off by default; enabling it fetches <b>ModSecurity 2.9</b> + the <b>OWASP CRS 4.x</b> and writes two files into <code>run\</code>. <code>run\modsecurity.conf</code> is the <b>engine</b> config (written by the kit and <b>regenerated every start</b> — don't hand-edit): <code>SecRuleEngine</code> mode, request-body inspection, audit log, PCRE limits. <code>run\crs-setup.conf</code> is the <b>rule tuning</b> — <b>stock CRS at Paranoia Level 1, anomaly threshold 5</b>, full ruleset, no custom exclusions — and is written <b>only if absent</b>, so edits there persist. Tune the paranoia level / threshold or add rule exclusions in <code>crs-setup.conf</code>; the blocking vs. detection switch is just <code>SecRuleEngine</code> (<code>waf block</code> / <code>waf detect</code> / <code>waf off</code>).</p>
 <h2  id="cli" data-h="1">12 · Command line</h2>
-<p>Everything in the panel is also a command (<code>python stack.py &lt;cmd&gt;</code>):</p>
+<p>Most of the panel is also available as a command (<code>python stack.py &lt;cmd&gt;</code>):</p>
 <table>
 <tr><th>Command</th><th>Does</th></tr>
-<tr><td><code>start</code> / <code>stop</code> / <code>restart</code> / <code>status</code></td><td>Control the servers.</td></tr>
-<tr><td><code>tools</code></td><td>Install / refresh all developer tools.</td></tr>
-<tr><td><code>deps python|node|php|java</code></td><td>Install a stack's libraries into its isolated environment.</td></tr>
+<tr><td><code>start</code> / <code>stop</code> / <code>restart</code> / <code>status</code></td><td>Control the servers. <code>start</code> runs MariaDB, Apache and Tomcat.</td></tr>
+<tr><td><code>demo python|node|java start|stop</code></td><td>Start or stop one demo server.</td></tr>
+<tr><td><code>nginx</code></td><td>Test the Nginx configuration, then start Nginx.</td></tr>
+<tr><td><code>ui</code> / <code>shell</code> / <code>mysql</code></td><td>Open the control panel / the YAMP Shell / the MariaDB client.</td></tr>
+<tr><td><code>shortcut</code> / <code>path</code></td><td>Make <code>YAMP.pyw</code> double-clickable / put Python and the tools on your PATH.</td></tr>
+<tr><td><code>tools</code> / <code>setup</code></td><td>Install all developer tools. Add <code>latest</code> for the newest releases.</td></tr>
+<tr><td><code>tool &lt;name&gt; list|install|use &lt;version&gt;</code></td><td>See, install or switch one tool's versions.</td></tr>
+<tr><td><code>deps python|node|php|java</code></td><td>Install a language's libraries into its isolated environment.</td></tr>
+<tr><td><code>composer</code> / <code>mvn</code></td><td>Run Composer or Maven in the current folder.</td></tr>
+<tr><td><code>check</code> / <code>update &lt;name&gt;</code> / <code>update all</code></td><td>Compare with the publishers / update one part / update everything.</td></tr>
+<tr><td><code>use &lt;version&gt;</code> / <code>rollback php</code></td><td>Move to another PHP branch / return to the version before the last update.</td></tr>
+<tr><td><code>password</code> / <code>password reset</code></td><td>Show or replace the MariaDB root password.</td></tr>
+<tr><td><code>backup</code> / <code>import &lt;file.sql&gt;</code></td><td>Save all databases into <code>data\backups</code> / load a dump.</td></tr>
 <tr><td><code>debug</code> / <code>debug off</code></td><td>Set up debuggers / disable Xdebug.</td></tr>
 <tr><td><code>secure</code></td><td>Security check (latest stable + endoflife + OSV).</td></tr>
-<tr><td><code>waf on|off|block</code></td><td>Web Application Firewall.</td></tr>
-<tr><td><code>bom</code></td><td>Write SBOM / CBOM / AIBOM.</td></tr>
-<tr><td><code>backup</code> / <code>password</code></td><td>Back up all databases / show the MariaDB root password.</td></tr>
-<tr><td><code>doctor</code></td><td>Check for common problems.</td></tr>
+<tr><td><code>waf on|off|detect|block|status</code></td><td>Web Application Firewall. <code>on</code> uses your last mode; the first time, that is detection only.</td></tr>
+<tr><td><code>bom</code></td><td>Write SBOM / CBOM / AIBOM into <code>bom\</code>.</td></tr>
+<tr><td><code>doctor</code> / <code>help</code></td><td>Check for common problems / list every command.</td></tr>
 </table>
+<h2  id="labs" data-h="1">13 · Security labs</h2>
+<p>The labs are in <code>workspace\</code>. Run them from the <strong>YAMP Shell</strong> (Terminal → Shell); each folder has a README. The AI labs work offline.</p>
+<table>
+<tr><th>Folder</th><th>What it teaches</th><th>Start</th></tr>
+<tr><td><code>php\vulnerable-demo</code></td><td>A web page with SQL injection and XSS, beside its fixed version.</td><td>open <code>/code/php/vulnerable-demo/</code></td></tr>
+<tr><td><code>php\secure-app</code></td><td>A hardened app: accounts, roles, MFA, API and audit log.</td><td><code>php cli.php setup</code></td></tr>
+<tr><td><code>pqc</code></td><td>Quantum-safe: ML-DSA certificate, hybrid TLS and Java examples.</td><td>start with <code>README.md</code></td></tr>
+<tr><td><code>python\genai-lab</code></td><td>The ten OWASP LLM risks, attacks through MCP tools, and AI for testing. <code>aivap\web_check.py</code> is a small web check of your own site.</td><td><code>python lab.py --list</code></td></tr>
+<tr><td><code>python\agentic-lab</code></td><td>The ten OWASP agentic risks.</td><td><code>python agent.py --list</code></td></tr>
+</table>
+<div class="warn">⚠️ Test only systems that you own or have written permission to test. Keep the vulnerable demo on your own PC.</div>
+<div class="note">An update of the kit does not replace lab files that you already have, except <code>php\vulnerable-demo</code> and <code>php\secure-app</code>. New versions are in <code>.defaults\workspace</code>; copy the ones you want.</div>
 <p style="color:var(--sub);margin-top:2.5rem;font-size:.85rem">YAMP Configuration Guide · generated for the YAMP kit. Ports shown are defaults from <code>config\settings.json</code>; yours may differ.</p>
 </div>
 </div>

@@ -123,7 +123,7 @@ it again brings the open panel to the front.
 | http://localhost:8080/code/php/ | your PHP code in `workspace\php\` |
 | http://localhost:8080/code/static/ | your HTML/JS in `workspace\static\` |
 | http://localhost:8080/phpmyadmin/ | phpMyAdmin; user `root`, password from `python stack.py password` |
-| http://localhost:8081/ | Tomcat; Java web apps from `workspace\java\` |
+| http://localhost:9090/ | Tomcat; Java web apps from `workspace\java\` |
 | `127.0.0.1:3306` | MariaDB |
 
 Port 8080 lets it run beside other web servers. MariaDB's 3306 clashes with XAMPP's, so stop
@@ -210,10 +210,10 @@ Learners put their code in `workspace\`, one folder per language:
 | `workspace\php` | PHP | Apache, at http://localhost:8080/code/php/ |
 | `workspace\python` | Python | `python app.py` in Shell |
 | `workspace\node` | Node.js | `npm install` then `npm start` in Shell |
-| `workspace\java` | Java | Tomcat, at http://localhost:8081/ (drop a `.war` or an exploded app) |
+| `workspace\java` | Java | Tomcat, at http://localhost:9090/ (drop a `.war` or an exploded app) |
 | `workspace\static` | HTML/CSS/JS | Apache, at http://localhost:8080/code/static/ |
 
-The **Workspace** button opens the folder; the **VS Code** button opens
+**Files → Open workspace** opens the folder; the **VS Code** button opens
 `workspace\yamp.code-workspace`, a single window with all five folders and recommended
 extensions (from Open VSX, which VSCodium uses). Each folder has a starter file to copy from.
 
@@ -250,7 +250,7 @@ and Git Bash buttons, Tomcat gets its own Start/Stop row, and `php`, `mysql`, `p
 
 - `python stack.py setup` installs just the dev tools; `python stack.py start` adds the web server.
 - Install or refresh the tools from a source checkout: `python stack.py tools`.
-- Update them with the rest: `python stack.py update all` covers them too, or use the panel's **Updates** menu.
+- Update them with the rest: `python stack.py update all` covers them too, or use **Tools → Update everything** in the panel.
 - The default WinPython is the minimal ("dot") build to keep the download reasonable. For the
   batteries-included build, set `toolPatterns` in `config\settings.json`, e.g.
   `"toolPatterns": { "python": "^Winpython64-[0-9.]+\\.exe$" }`, then run `python stack.py tools`.

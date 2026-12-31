@@ -472,6 +472,24 @@ class Robustness(Base):
         self.assertIsNone(first.poll())
         self.assertFalse(os.path.exists(os.path.join(kit, "run", "panel.show")))   # the first panel answered
 
+    def test_help_and_guide_cover_every_command_and_tool(self):
+        with open(os.path.join(KIT, "stack.py"), encoding="utf-8") as f:
+            src = f.read()
+        with open(os.path.join(KIT, "docs", "YAMP-Configuration-Guide.html"), encoding="utf-8") as f:
+            guide = f.read()
+        body = src[src.index("def run_command("):src.index("\nMENU = ")]
+        commands = re.findall(r'command == "(\w+)"', body) + re.findall(r'command in \("(\w+)"', body)
+        self.assertGreater(len(commands), 25)
+        cli = guide[guide.index('id="cli"'):guide.index('id="labs"')]
+        for c in commands:
+            self.assertRegex(self.m.HELP, r"stack\.py (.* \| )?%s\b" % c)
+            self.assertRegex(cli, r"<code>%s\b" % c)
+        panel_help = src[src.index("HELP_TOPICS = ["):src.index("def show_help(")]
+        for name in ("Syft", "Grype", "BouncyCastle", "Chromium", "Maven", "Nginx", "Tomcat"):
+            self.assertIn(name, panel_help)
+        for link in set(re.findall(r'href="#([^"]+)"', guide)):
+            self.assertIn('id="%s"' % link, guide)
+
     def test_a_copied_note_is_not_passed_to_the_command(self):
         got = []
         self.patch("run_command", lambda c, rest: got.append((c, rest)))
