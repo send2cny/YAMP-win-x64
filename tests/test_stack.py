@@ -434,6 +434,13 @@ class Robustness(Base):
             self.m.main()
         self.assertEqual(got, [("waf", ["on"])])
 
+    @unittest.skipUnless(os.name == "nt", "Windows only")
+    def test_yamp_shell_starts_and_keeps_its_quotes(self):
+        r = subprocess.run(self.m.shell_command_line(), input="exit\n", stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, universal_newlines=True, timeout=60)
+        self.assertIn("YAMP Shell: php", r.stdout)
+        self.assertNotIn("not recognized", r.stdout)
+
     def test_composer_runs_in_the_current_folder(self):
         got = []
         self.patch("composer_run", lambda args, cwd: got.append((args, cwd)) or 0)

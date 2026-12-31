@@ -3826,6 +3826,14 @@ def open_path(p):
         subprocess.Popen(["xdg-open", p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def shell_command_line():
+    """Command line for YAMP Shell. `composer` is a doskey macro, not a .bat file that AppLocker may block.
+    A string, not a list: cmd needs the quotes exactly as written."""
+    return ('cmd.exe /k doskey composer="%s" "%s" composer $*& echo YAMP Shell: php, mysql, openssl, composer '
+            'and the installed tools are ready. Type exit to leave.'
+            % (os.path.join(active_python_dir(), "python.exe"), path_of("stack.py")))
+
+
 def open_shell(what):
     r = runtime()
     set_environment(r)
@@ -3835,8 +3843,7 @@ def open_shell(what):
                          "--defaults-extra-file=%s" % slash(path_of("run/client.cnf"))])
         return
     os.environ["PHPRC"] = path_of("run")
-    print("YAMP Shell: php, mysql, openssl and the installed tools are on the PATH. Type exit to leave.")
-    subprocess.call(os.environ.get("ComSpec", "cmd.exe") if ON_WINDOWS else ["/bin/bash"])
+    subprocess.call(shell_command_line() if ON_WINDOWS else ["/bin/bash"])
 
 
 # ---------------------------------------------------------------- control panel (XAMPP-style)
@@ -4372,8 +4379,7 @@ def run_ui():
         set_environment(r)
         os.environ["PHPRC"] = path_of("run")
         if ON_WINDOWS:
-            subprocess.Popen(["cmd", "/k", "echo YAMP Shell: php, mysql, openssl and the installed tools are on the PATH."],
-                             cwd=ROOT, creationflags=0x00000010)  # CREATE_NEW_CONSOLE
+            subprocess.Popen(shell_command_line(), cwd=ROOT, creationflags=0x00000010)  # CREATE_NEW_CONSOLE
         else:
             log("(shell opens a console window on Windows)")
 
