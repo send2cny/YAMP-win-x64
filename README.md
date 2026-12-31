@@ -227,8 +227,9 @@ and the OWASP lists. Run them from **Shell**.
   **and** migration.
 - **`workspace\python\genai-lab`** — `python lab.py`: offline demos for the OWASP Top 10 for LLM
   Applications 2025 (prompt injection, system-prompt leakage, output handling, unbounded use).
-- **`workspace\python\agentic-lab`** — `python agent.py`: a hijacked vs. hardened agent for the
-  OWASP Top 10 for Agentic Applications (goal manipulation, excessive agency, tool misuse).
+- **`workspace\python\agentic-lab`** — `python agent.py --list`: all ten OWASP agentic risks
+  (ASI01–ASI10), each run against a vulnerable and a defended agent, with logs to investigate.
+  Offline and simulated.
 - **`workspace\php\vulnerable-demo`** — a deliberately insecure page (localhost only) to attack and
   defend with the WAF for the OWASP Web Top 10.
 

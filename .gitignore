@@ -16,3 +16,4 @@
 /workspace/
 __pycache__/
 *.pyc
+/.defaults/workspace/python/agentic-lab/logs/
