@@ -85,7 +85,7 @@ One dialog, stored in the ACL-locked `data\secrets.json`:
   VS Code** are authenticated. (Create a token at GitHub → Settings → Developer settings.)
 - **GenAI API keys** — OpenRouter, OpenAI, Gemini, Anthropic. A key set here is read automatically by
   the GenAI labs (and exposed as the usual env var, e.g. `OPENROUTER_API_KEY`). Run the LLM lab with
-  `python lab.py --real` to hit a real model via OpenRouter instead of the offline MockLLM.
+  `python lab.py --real` to hit a real model via OpenRouter instead of the offline one.
 
 Secret fields show blank and keep the saved value unless you type a new one.
 

@@ -225,8 +225,8 @@ and the OWASP lists. Run them from **Shell**.
   certificate with OpenSSL 3.5, hybrid TLS (`X25519MLKEM768`) on Apache/Tomcat, Java PQC (JDK 25
   native, or JDK 21 + BouncyCastle), and a crypto-agility swap exercise. Covers CSA new-development
   **and** migration.
-- **`workspace\python\genai-lab`** — `python lab.py`: offline demos for the OWASP Top 10 for LLM
-  Applications 2025 (prompt injection, system-prompt leakage, output handling, unbounded use).
+- **`workspace\python\genai-lab`** — `python lab.py --list`: all ten OWASP LLM risks (LLM01–LLM10), each run
+  against a vulnerable and a defended assistant, with logs to investigate. Offline, or `--real`.
 - **`workspace\python\agentic-lab`** — `python agent.py --list`: all ten OWASP agentic risks
   (ASI01–ASI10), each run against a vulnerable and a defended agent, with logs to investigate.
   Offline and simulated.
