@@ -35,8 +35,8 @@
   table{border-collapse:collapse;width:100%;margin:.6rem 0;font-size:.93rem}
   th,td{border:1px solid var(--line);padding:.4rem .55rem;text-align:left;vertical-align:top}
   th{background:#eef1f3}
-  nav.toc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem 1.2rem;margin:1.2rem 0}
-  nav.toc a{display:inline-block;margin:.15rem .8rem .15rem 0;white-space:nowrap}
+  nav.inline{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem 1.2rem;margin:1.2rem 0}
+  nav.inline a{display:inline-block;margin:.15rem .8rem .15rem 0;white-space:nowrap}
   .pill{display:inline-block;font-size:.75rem;padding:.08rem .5rem;border-radius:999px;background:#e7f5f8;color:var(--accent);border:1px solid #bfe3ea;margin-left:.3rem}
   figure{margin:1rem 0;text-align:center}
   figcaption{color:var(--sub);font-size:.85rem;margin-top:.3rem}
@@ -70,28 +70,32 @@
   h1[data-h] { page-break-before:unset !important; }
   mark.hit { background:#ffe36b; color:inherit; border-radius:2px; }
   mark.hit.cur { background:#ff9f1c; color:#fff; }
+  [id] { scroll-margin-top:64px; }   /* keep a heading clear of the search bar */
   .cover { display:none; }          /* the print cover page is noise on screen */
 }
-@media print { .toc,.bar { display:none !important; } .wrap{padding:0;max-width:none;} }
+/* one contents list at a time: the sidebar, or in a narrow window the list in the page */
+@media screen and (min-width:801px) { nav.inline { display:none; } }
+@media screen and (max-width:800px) { .toc { display:none; } .bar .ttl { display:none; } .bar input { min-width:0; } .bar .count { min-width:0; } .wrap { padding-left:16px; padding-right:16px; } }
+@media print { .toc,.inline,.bar { display:none !important; } .wrap{padding:0;max-width:none;} }
 </style>
 </head>
 <body>
 <div class="shell">
   <nav class="toc" id="toc"><h4>Contents</h4><a class="lvl-h1" href="#s1">🛡️ YAMP — Configuration Guide</a>
 <a class="lvl-h2" href="#intro">1 · What YAMP is</a>
-<a class="lvl-h2" href="#install">2 · Install &amp;amp; first run</a>
+<a class="lvl-h2" href="#install">2 · Install &amp; first run</a>
 <a class="lvl-h2" href="#panel">3 · The control panel</a>
 <a class="lvl-h2" href="#stack1">4 · Stack 1 — Apache + PHP</a>
 <a class="lvl-h2" href="#stack2">5 · Stack 2 — Tomcat + Java</a>
 <a class="lvl-h2" href="#stack3">6 · Stack 3 — Nginx + Python + Node.js</a>
-<a class="lvl-h2" href="#tools">7 · Tools, versions &amp;amp; CVEs 🔧 Tools</a>
+<a class="lvl-h2" href="#tools">7 · Tools, versions &amp; CVEs 🔧 Tools</a>
 <a class="lvl-h2" href="#settings">8 · Settings editors ⚙ Settings</a>
-<a class="lvl-h2" href="#packages">8b · Packages &amp;amp; environments 🔧 Tools → Packages</a>
+<a class="lvl-h2" href="#packages">8b · Packages &amp; environments 🔧 Tools → Packages</a>
 <a class="lvl-h2" href="#autohosts">8c · Auto virtual hosts 🌐 Auto Hosts</a>
 <a class="lvl-h2" href="#harden">8d · Harden — public exposure 🔒 Harden</a>
 <a class="lvl-h2" href="#debug">9 · Debuggers ⚙ Settings → Debug</a>
-<a class="lvl-h2" href="#certs">10 · Certificates &amp;amp; TLS ⚙ Settings → Certificates</a>
-<a class="lvl-h2" href="#security">11 · Security — WAF &amp;amp; bills of materials 🛡 Security</a>
+<a class="lvl-h2" href="#certs">10 · Certificates &amp; TLS ⚙ Settings → Certificates</a>
+<a class="lvl-h2" href="#security">11 · Security — WAF &amp; bills of materials 🛡 Security</a>
 <a class="lvl-h2" href="#cli">12 · Command line</a></nav>
   <div class="main">
     <div class="bar">
@@ -109,7 +113,7 @@
 <p>Yet Another AMP · a portable Apache · MariaDB · PHP · Tomcat/Java · Nginx/Python/Node stack for Windows 11. Step by step, part by part.</p>
 </div></header>
 <div class="wrap">
-<nav class="toc">
+<nav class="inline">
 <strong>On this page</strong><br/>
 <a href="#intro">1 · What YAMP is</a>
 <a href="#install">2 · Install &amp; first run</a>
