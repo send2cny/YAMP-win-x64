@@ -20,7 +20,7 @@ php cli.php setup                      # one command does everything below
 
 Then serve it:
 ```powershell
-php -S localhost:8080 -t workspace\php\secure-app\public
+php -S localhost:8088 -t workspace\php\secure-app\public
 ```
 or point an Apache vhost's document root at `public\` (never at the app root).
 

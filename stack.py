@@ -1134,6 +1134,12 @@ TOOL_SPECS = {
                        "launch": None, "latest": lambda: latest_mariadbconnector()},
     "maven": {"label": "Maven", "kind": "zip", "probe": "bin/mvn", "path": ["bin"],
               "launch": None, "home": "MAVEN_HOME", "latest": lambda: latest_maven()},
+    "syft": {"repo": "anchore/syft", "label": "Syft (SBOM)",
+             "pattern": r"^syft_[\d.]+_windows_amd64\.zip$", "kind": "zip",
+             "probe": "syft.exe", "path": [""], "launch": None},
+    "grype": {"repo": "anchore/grype", "label": "Grype (CVE scan)",
+              "pattern": r"^grype_[\d.]+_windows_amd64\.zip$", "kind": "zip",
+              "probe": "grype.exe", "path": [""], "launch": None},
 }
 
 
@@ -1287,7 +1293,9 @@ GH_REPO = {"python": ("winpython/winpython", r"(?i)^winpython64-[\d.]+dot\.(?:ex
            "git": ("git-for-windows/git", r"^PortableGit-[\d.]+-64-bit\.7z\.exe$"),
            "vscodium": ("VSCodium/vscodium", r"^VSCodium-win32-x64-[\d.]+\.zip$"),
            "java": ("adoptium/temurin21-binaries", r"^OpenJDK21U-jdk_x64_windows_hotspot_.*\.zip$"),
-           "java25": ("adoptium/temurin25-binaries", r"^OpenJDK25U-jdk_x64_windows_hotspot_.*\.zip$")}
+           "java25": ("adoptium/temurin25-binaries", r"^OpenJDK25U-jdk_x64_windows_hotspot_.*\.zip$"),
+           "syft": (TOOL_SPECS["syft"]["repo"], TOOL_SPECS["syft"]["pattern"]),
+           "grype": (TOOL_SPECS["grype"]["repo"], TOOL_SPECS["grype"]["pattern"])}
 
 
 def eol_cycles(name):
@@ -3400,9 +3408,9 @@ def undo_component(name):
                         if d.is_dir() and d.name.startswith("mysql-%s-" % previous)
                         and not d.name.endswith(".partial"))   # a copy that was cut off
         if not copies:
-            raise StackError("The copy of the %s database is missing from backups\\." % previous)
+            raise StackError("The copy of the %s database is missing from data\\backups\\." % previous)
         restore = copies[-1]
-        note("The database returns to its state of %s. Newer changes are kept in backups\\."
+        note("The database returns to its state of %s. Newer changes are kept in data\\backups\\."
              % os.path.basename(copies[-1]))
     switch_component(name, previous, restore)
     if name == "php":
@@ -3827,7 +3835,7 @@ def open_shell(what):
                          "--defaults-extra-file=%s" % slash(path_of("run/client.cnf"))])
         return
     os.environ["PHPRC"] = path_of("run")
-    print("php, mysql and mysqldump are on the PATH. Type exit to leave.")
+    print("YAMP Shell: php, mysql, openssl and the installed tools are on the PATH. Type exit to leave.")
     subprocess.call(os.environ.get("ComSpec", "cmd.exe") if ON_WINDOWS else ["/bin/bash"])
 
 
@@ -4364,7 +4372,7 @@ def run_ui():
         set_environment(r)
         os.environ["PHPRC"] = path_of("run")
         if ON_WINDOWS:
-            subprocess.Popen(["cmd", "/k", "echo php, mysql and mysqldump are on the PATH."],
+            subprocess.Popen(["cmd", "/k", "echo YAMP Shell: php, mysql, openssl and the installed tools are on the PATH."],
                              cwd=ROOT, creationflags=0x00000010)  # CREATE_NEW_CONSOLE
         else:
             log("(shell opens a console window on Windows)")
@@ -4644,6 +4652,7 @@ def run_ui():
                        ("Node.js", "node"), ("Java JDK 21", "java"), ("Java JDK 25", "java25"),
                        ("Maven", "maven"), ("Tomcat", "tomcat"), ("Nginx", "nginx"),
                        ("BouncyCastle", "bouncycastle"), ("MariaDB JDBC", "mysqlconnector"),
+                       ("Syft (SBOM)", "syft"), ("Grype (CVE scan)", "grype"),
                        ("Chromium (portable)", "chromium")]
 
             def status():
@@ -4735,6 +4744,7 @@ def run_ui():
                  ("vscodium", "VS Code", "tool"), ("maven", "Maven", "tool"),
                  ("tomcat", "Tomcat", "tool"), ("nginx", "Nginx", "tool"),
                  ("bouncycastle", "BouncyCastle", "tool"), ("mysqlconnector", "MariaDB JDBC", "tool"),
+                 ("syft", "Syft (SBOM)", "tool"), ("grype", "Grype (CVE scan)", "tool"),
                  ("chromium", "Chromium (portable)", "tool")]
         kind_of = {n: k for n, _l, k in order}
         trows = {}
@@ -5278,7 +5288,7 @@ def run_ui():
         ("\U0001F6E1 Security - WAF and bills of materials", "The Security menu turns the ModSecurity WAF "
          "off, to detection-only, or to blocking, and generates SBOM / CBOM / AIBOM (CycloneDX). Example: "
          "with WAF blocking, requesting the PHP demo with ?q=' OR '1'='1 returns HTTP 403 and logs a deny "
-         "rule in logs\\modsec_audit.log."),
+         "rule in run\\logs\\modsec_audit.log."),
         ("\U0001F504 Updates and backup", "Tools -> Check for updates / Update everything patches PHP, "
          "Apache, MariaDB, phpMyAdmin and every developer tool you have installed. Settings -> Back up all databases dumps "
          "every database to the backups folder."),
@@ -5313,7 +5323,7 @@ def run_ui():
          "port, with your own auth in front."),
         ("\U0001F5D2 Activity log", "The Activity pane is selectable: drag to select, Ctrl+C to copy, or "
          "right-click for Copy / Select all / Save activity as / Open the log file / Clear. Everything is "
-         "also written with timestamps to logs\\panel-activity.log."),
+         "also written with timestamps to run\\logs\\panel-activity.log."),
         ("\U0001F4DD VS Code pop-ups", "VS Code is only the editor. Dismiss its pop-ups safely: 'install "
          "uv / Python' -> Don't ask again (Python is already bundled); 'open intelephense.com' -> Cancel. "
          "The kit runs all code with its own bundled tools."),
@@ -7509,13 +7519,14 @@ HELP = """YAMP · Apache + MariaDB + PHP
   python stack.py shell             command prompt with php and mysql on the PATH
   python stack.py mysql             MariaDB client
   python stack.py password [reset]  show or replace the MariaDB root password
-  python stack.py backup            dump all databases into backups\\
+  python stack.py backup            dump all databases into data\\backups\\
   python stack.py import x.sql [db] load a dump, for example from XAMPP
   python stack.py doctor            look for common problems
   python stack.py tools [latest]    install the bundled Python, Git and VSCodium
   python stack.py tool <name> list|install|use VER   per-tool: versions + switch (multi-version)
   python stack.py deps python|node|java|php   install a language's libraries (MariaDB driver, ORM)
   python stack.py mvn <args>        run Maven (AppLocker-safe), e.g. mvn -f path\\pom.xml package
+  python stack.py composer <args>   run Composer in the current folder, e.g. composer install
   python stack.py waf on|off|block  Web Application Firewall (ModSecurity + OWASP CRS)
                                     add --trust if Apache Lounge has no published checksum
   python stack.py bom               write CycloneDX SBOM, CBOM and AIBOM into bom\\
@@ -7596,6 +7607,10 @@ def run_command(command, rest):
         code = maven_run(rest)
         if code != 0:
             raise StackError("Maven exited with code %d" % code)
+    elif command == "composer":
+        code = composer_run(rest, os.getcwd())
+        if code != 0:
+            raise StackError("Composer exited with code %d" % code)
     elif command == "tools":
         workspace()
         install_tools(latest=(first == "latest"))
@@ -7651,6 +7666,8 @@ def main():
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="replace")
     args = sys.argv[1:]
+    if "#" in args:   # a note copied along with the command: PowerShell drops it, Command Prompt does not
+        args = args[:args.index("#")]
     if args:
         try:
             run_command(args[0], args[1:])

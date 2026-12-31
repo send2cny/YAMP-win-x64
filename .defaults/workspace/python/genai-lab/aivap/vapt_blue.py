@@ -134,7 +134,8 @@ def main():
     p.add_argument("--task", choices=list(TASKS) + ["all"], default="all")
     p.add_argument("--findings", default=os.path.join(SAMPLES, "findings.csv"), metavar="CSV")
     p.add_argument("--logs", default=os.path.join(SAMPLES, "access.csv"), metavar="CSV")
-    a = p.parse_args()
+    argv = sys.argv[1:] + ["#"]   # Command Prompt passes on a note copied with the command
+    a = p.parse_args(argv[:argv.index("#")])
     for name in TASKS if a.task == "all" else [a.task]:
         print("=== %s" % TASKS[name].__doc__)
         TASKS[name](a)

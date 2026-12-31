@@ -373,7 +373,7 @@ authentication in front — a tunnel URL is not a password.</p>
 </table>
 <div class="eg">📌 <b>Example (A03 Injection).</b> With WAF <em>blocking</em>, requesting the PHP demo with
   <code>?q=' OR '1'='1</code> returns HTTP <strong>403</strong>; the deny rule id appears in
-  <code>logs\modsec_audit.log</code>.</div>
+  <code>run\logs\modsec_audit.log</code>.</div>
 <p><b>How it's configured.</b> Off by default; enabling it fetches <b>ModSecurity 2.9</b> + the <b>OWASP CRS 4.x</b> and writes two files into <code>run\</code>. <code>run\modsecurity.conf</code> is the <b>engine</b> config (written by the kit and <b>regenerated every start</b> — don't hand-edit): <code>SecRuleEngine</code> mode, request-body inspection, audit log, PCRE limits. <code>run\crs-setup.conf</code> is the <b>rule tuning</b> — <b>stock CRS at Paranoia Level 1, anomaly threshold 5</b>, full ruleset, no custom exclusions — and is written <b>only if absent</b>, so edits there persist. Tune the paranoia level / threshold or add rule exclusions in <code>crs-setup.conf</code>; the blocking vs. detection switch is just <code>SecRuleEngine</code> (<code>waf block</code> / <code>waf detect</code> / <code>waf off</code>).</p>
 <h2  id="cli" data-h="1">12 · Command line</h2>
 <p>Everything in the panel is also a command (<code>python stack.py &lt;cmd&gt;</code>):</p>

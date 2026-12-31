@@ -252,7 +252,8 @@ def main():
     p.add_argument("--vulnerable", dest="mode", action="store_const", const="vulnerable", help="same as --mode vulnerable")
     p.add_argument("--defended", dest="mode", action="store_const", const="defended", help="same as --mode defended")
     p.add_argument("--keep-logs", action="store_true", help="add to the logs instead of starting new ones")
-    a = p.parse_args()
+    argv = sys.argv[1:] + ["#"]   # Command Prompt passes on a note copied with the command
+    a = p.parse_args(argv[:argv.index("#")])
     if a.list:
         for name, spec in ATTACKS.items():
             print("%-19s %-12s %s" % (name, spec[0], spec[1].__doc__))

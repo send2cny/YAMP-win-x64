@@ -61,7 +61,8 @@ def main():
     p = argparse.ArgumentParser(description="Check AI-written code before accepting it.")
     p.add_argument("files", nargs="*", help="your own files to check")
     p.add_argument("--real", action="store_true", help="a real model writes the code (OpenRouter)")
-    a = p.parse_args()
+    argv = sys.argv[1:] + ["#"]   # Command Prompt passes on a note copied with the command
+    a = p.parse_args(argv[:argv.index("#")])
     if a.files:
         ok = True
         for name in a.files:

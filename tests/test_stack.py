@@ -415,6 +415,34 @@ class Robustness(Base):
         self.assertIn(b"ERROR: Stop ? Start", r.stdout)
         self.assertEqual(r.returncode, 1)
 
+    def test_syft_and_grype_match_only_the_windows_zip(self):
+        for name, ver in (("syft", "1.58.0"), ("grype", "0.124.0")):
+            names = ["%s_%s_%s" % (name, ver, x) for x in (
+                "checksums.txt", "linux_amd64.tar.gz", "windows_amd64.sbom", "windows_arm64.zip", "windows_amd64.zip")]
+            rel = {"tag_name": "v" + ver, "assets": [
+                {"name": n, "browser_download_url": "https://x/" + n, "digest": "sha256:" + "a" * 64} for n in names]}
+            self.patch("web_text", lambda url, rel=rel: json.dumps(rel))
+            for pkg in (self.m.latest_tool(name), self.m.pkg_for(name, "v" + ver)):
+                self.assertEqual((pkg["version"], pkg["file"], pkg["sha256"]), (ver, names[-1], "a" * 64))
+            d = self.tool(name, ver)
+            self.assertIn(os.path.normpath(d), [os.path.normpath(p) for p in self.m.path_dirs_for_tools()])
+
+    def test_a_copied_note_is_not_passed_to_the_command(self):
+        got = []
+        self.patch("run_command", lambda c, rest: got.append((c, rest)))
+        with mock.patch.object(sys, "argv", ["stack.py", "waf", "on", "#", "block", "attacks"]):
+            self.m.main()
+        self.assertEqual(got, [("waf", ["on"])])
+
+    def test_composer_runs_in_the_current_folder(self):
+        got = []
+        self.patch("composer_run", lambda args, cwd: got.append((args, cwd)) or 0)
+        self.m.run_command("composer", ["install", "--no-dev"])
+        self.assertEqual(got, [(["install", "--no-dev"], os.getcwd())])
+        self.patch("composer_run", lambda args, cwd: 2)
+        with self.assertRaises(self.m.StackError):
+            self.m.run_command("composer", ["install"])
+
     def test_interrupted_composer_download_is_not_kept(self):
         def cut(url, dest, **kw):
             with open(dest, "wb") as fh:

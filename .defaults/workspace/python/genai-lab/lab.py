@@ -333,6 +333,9 @@ def main(argv=None):
     p.add_argument("--session", help="the session id written in the logs")
     p.add_argument("--keep-logs", action="store_true", help="add to the logs instead of starting new ones")
     p.add_argument("--real", action="store_true", help="use a real model through OpenRouter")
+    argv = sys.argv[1:] if argv is None else argv
+    if "#" in argv:   # Command Prompt passes on a note copied with the command
+        argv = argv[:argv.index("#")]
     args = p.parse_args(argv)
     if args.list:
         for name, spec in ATTACKS.items():

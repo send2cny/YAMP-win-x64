@@ -8,6 +8,7 @@ import collections
 import csv
 import os
 import re
+import sys
 import time
 
 LOGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs")
@@ -25,7 +26,8 @@ def main():
     p.add_argument("command", choices=["top"])
     p.add_argument("--window", type=window, default="6h", help="for example 30m, 6h or 1d")
     p.add_argument("--defended", action="store_true", help="the defended run")
-    a = p.parse_args()
+    argv = sys.argv[1:] + ["#"]   # Command Prompt passes on a note copied with the command
+    a = p.parse_args(argv[:argv.index("#")])
     path = os.path.join(LOGS, "defended" if a.defended else "", "usage.csv")
     if not os.path.exists(path):
         raise SystemExit("No usage recorded yet. Run: python lab.py --attack consumption")

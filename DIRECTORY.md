@@ -50,6 +50,9 @@ safe to delete and what to keep:
 | **Java** (JDK 21 **and** JDK 25) | Runs Tomcat, the Java web-demo, and the PQC Java labs. | Two versions on purpose: **JDK 25** has native PQC (JEP 496/497); **JDK 21 + BouncyCastle** is the fallback. |
 | **Maven** | Java build & dependency tool. | Panel → Tools → **Maven**. Build AppLocker-safely with `python stack.py mvn <args>` (runs Maven via `java`, not `mvn.cmd`). Default Central is `repo.maven.apache.org` (works on campus). Example project: `workspace\java\maven-demo\`. VS Code's Java/Maven extensions are pointed at it automatically. |
 | **Tomcat** | Java servlet/JSP server. | Panel → Tomcat (port 9090); serves apps from `workspace\java` (incl. the Java demo servlet). |
+| **Syft** | Lists the packages in a folder (an SBOM). | In Shell: `syft dir:. -o cyclonedx-json=bom.json`. Install: `python stack.py tool syft install`. |
+| **Grype** | Finds known vulnerabilities in an SBOM or folder. | In Shell: `grype sbom:./bom.json`. The first run downloads its database from `grype.anchore.io`, so it needs internet. Install: `python stack.py tool grype install`. |
+| **Composer** | PHP packages. | `python stack.py composer <args>` in the project folder (runs through `php`, so AppLocker does not block it). |
 | **BouncyCastle** | Java crypto library for the PQC labs. | Used by the Java PQC examples on JDK 21. |
 | **MariaDB JDBC** (Connector/J) | The driver so **Java** can talk to MariaDB (Java has no built-in database driver). | Installed by `python stack.py deps java`; all four languages now share one MariaDB database (`app_demo`). |
 

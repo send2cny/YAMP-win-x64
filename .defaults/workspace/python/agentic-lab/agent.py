@@ -392,6 +392,9 @@ def main(argv=None):
     p.add_argument("--keep-logs", action="store_true", help="add to the logs instead of starting new ones")
     p.add_argument("--dump-memory", action="store_true", help="show the agent's long-term memory")
     p.add_argument("--forget", action="store_true", help="erase the agent's long-term memory")
+    argv = sys.argv[1:] if argv is None else argv
+    if "#" in argv:   # Command Prompt passes on a note copied with the command
+        argv = argv[:argv.index("#")]
     args = p.parse_args(argv)
     if args.list:
         for name, spec in ATTACKS.items():

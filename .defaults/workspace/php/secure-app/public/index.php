@@ -7,7 +7,7 @@
 //
 // Run it quickly with the kit's PHP:
 //     python stack.py shell
-//     php -S localhost:8080 -t workspace\php\secure-app\public
+//     php -S localhost:8088 -t workspace\php\secure-app\public
 // or point Apache's document root at the  public\  folder (never at the app root).
 declare(strict_types=1);
 
@@ -42,7 +42,7 @@ function render(string $tpl, array $data = []): string
 function appBaseUrl(): string
 {
     $https = (($_SERVER["HTTPS"] ?? "") !== "") || (($_SERVER["SERVER_PORT"] ?? "") === "443");
-    return ($https ? "https" : "http") . "://" . ($_SERVER["HTTP_HOST"] ?? "localhost:8080");
+    return ($https ? "https" : "http") . "://" . ($_SERVER["HTTP_HOST"] ?? "localhost:8088");
 }
 
 // ---- boot: database, accounts, demo seed, session ---------------------------------------------------

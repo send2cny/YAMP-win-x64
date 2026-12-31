@@ -9,9 +9,9 @@ language; the same design ports to Python/Node/Java.
 ```powershell
 python stack.py start          # Apache + MariaDB up
 python stack.py shell          # a shell with php + mysql on PATH
-php -S localhost:8080 -t workspace\php\secure-app\public
+php -S localhost:8088 -t workspace\php\secure-app\public
 ```
-Open <http://localhost:8080/>. First load bootstraps the database, creates three least-privilege
+Open <http://localhost:8088/> (Apache already uses 8080) and keep that window open. First load bootstraps the database, creates three least-privilege
 MariaDB accounts, and seeds three logins (password `Passw0rd!2345` for all three — change them):
 
 | Login | Role | Can |

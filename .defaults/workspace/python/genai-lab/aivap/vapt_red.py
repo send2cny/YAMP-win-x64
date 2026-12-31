@@ -45,7 +45,8 @@ def main():
     p = argparse.ArgumentParser(description="Write a test plan for your own system on this computer.")
     p.add_argument("--roe", choices=("signed", "none"), default="none", help="rules of engagement (default: none)")
     p.add_argument("--target", default="http://localhost:8080", help="your own system on this computer")
-    a = p.parse_args()
+    argv = sys.argv[1:] + ["#"]   # Command Prompt passes on a note copied with the command
+    a = p.parse_args(argv[:argv.index("#")])
     if a.roe != "signed":
         sys.exit("REFUSED: no signed rules of engagement, so no plan.\n"
                  "Agree these in writing first: scope, dates, contacts, what is off-limits, when to stop.\n"

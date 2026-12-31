@@ -10,6 +10,7 @@
 //   POST /api/logout    (Bearer)                   -> revokes the caller's tokens
 //   GET  /api/me        (Bearer)                   -> {username, role}
 //   GET  /api/accounts  (Bearer: admin|auditor)    -> [ {id,username,role,...} ]
+//   GET  /api/accounts/{id} (Bearer)          -> that account; a user may ask only for their own
 //   POST /api/accounts  (Bearer: admin)            {username,password,role,email,nric}
 //   POST /api/role      (Bearer: admin)            {id, role}
 //   GET  /api/audit     (Bearer: auditor)          -> recent audit entries
@@ -29,6 +30,8 @@ final class ApiController
         // everything else needs a valid bearer token
         $who = $this->auth();
         if ($who === null) { $this->json(401, ["error" => "unauthorized"]); return; }
+
+        if (preg_match('#^GET /accounts/(\d{1,9})$#', $route, $m)) { $this->account((int)$m[1], $who, $req); return; }
 
         switch ($route) {
             case "POST /logout":
@@ -96,6 +99,25 @@ final class ApiController
         $token = ApiToken::issue($username, 86400);
         AuditLog::write($username, "api.login.ok", "", $req->ip, "role=" . $row["role"]);
         $this->json(200, ["token" => $token, "role" => $row["role"], "expires_in" => 86400]);
+    }
+
+    /** One account. The object-level check (BOLA): the id must be the caller's own, or the role may list
+     *  accounts. The refusal is the same whether or not the id exists, so ids cannot be probed. */
+    private function account(int $id, array $who, Request $req): void
+    {
+        if (!Rbac::can($who["role"], "account.list")) {
+            $own = $this->repo->findForLogin($who["username"]);
+            if (!$own || (int)$own["id"] !== $id) {
+                AuditLog::write($who["username"], "api.account.denied", "id=$id", $req->ip);
+                $this->json(403, ["error" => "forbidden"]); return;
+            }
+            $this->json(200, ["account" => ["id" => $id, "username" => $own["username"], "role" => $own["role"]]]);
+            return;
+        }
+        foreach ($this->repo->listAccounts($who["role"]) as $a) {
+            if ((int)$a["id"] === $id) { $this->json(200, ["account" => $a]); return; }
+        }
+        $this->json(404, ["error" => "not found"]);
     }
 
     private function createAccount(Request $req, array $who): void

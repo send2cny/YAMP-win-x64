@@ -241,7 +241,8 @@ The dev tools are the primary package: **WinPython**, **PortableGit**, **VSCodiu
 (LTS, from nodejs.org), **Java JDK** (Temurin) and **Apache Tomcat**, each downloaded from its
 official source and verified against the published checksum (SHA-256, SHA-512 for Tomcat, SHA-1 for
 the Maven-hosted BouncyCastle). It also bundles **JDK 25** (native post-quantum ML-KEM/ML-DSA)
-alongside JDK 21, and the **BouncyCastle** PQC provider. The
+alongside JDK 21, the **BouncyCastle** PQC provider, and Anchore's **Syft** (SBOM) and **Grype**
+(vulnerability scan). The
 web server (Apache/PHP/MariaDB) and Tomcat start only when you need them. The panel shows VS Code
 and Git Bash buttons, Tomcat gets its own Start/Stop row, and `php`, `mysql`, `python`, `git`,
 `node`, `npm`, `java` and `javac` are all on the PATH inside **Shell** (with `JAVA_HOME` set).
@@ -305,7 +306,7 @@ python stack.py waf status
 In the control panel this is the **Security** menu (WAF: off / detection only / blocking).
 Enabling the WAF is guarded by the same config test as everything else, so a bad rule set can
 never stop the server from starting — if it fails to load, the WAF stays off and the reason is
-reported. Audit output goes to `logs\modsec_audit.log`. Detection-only is the right mode while
+reported. Audit output goes to `run\logs\modsec_audit.log`. Detection-only is the right mode while
 you tune rules against a student app; switch to blocking once the false positives are gone.
 
 **"No checksum published for mod_security-…zip".** Every download is verified against a publisher
