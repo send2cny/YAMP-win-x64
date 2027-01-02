@@ -7,7 +7,7 @@ drive everything from a PowerShell prompt (interactive PowerShell is allowed eve
 *files* is blocked).
 
 ## Step 1 — Put YAMP on a local disk
-Download `yamp-kit.zip` from <https://github.com/send2cny/YAMP-win-x64/releases>, or use **Code → Download ZIP**.
+Download `YAMP-win-x64.zip` from <https://github.com/send2cny/YAMP-win-x64/releases>, or use **Code → Download ZIP**.
 Both are small and contain only YAMP; setup downloads the programs from their publishers.
 
 Right-click the ZIP → **Properties → Unblock** first, then extract it so that `C:\dev\yamp\stack.py` exists

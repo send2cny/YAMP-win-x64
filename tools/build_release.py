@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build dist/yamp-*.zip from a clean checkout. Run by GitHub Actions; works on a PC too."""
+"""Build dist/YAMP-win-x64.zip from a clean checkout. Run by GitHub Actions; works on a PC too."""
 import glob
 import os
 import shutil
@@ -15,16 +15,6 @@ import stack  # noqa: E402
 SHIPPED = ("stack.py", "YAMP.pyw", "SETUP.md", "README.md", "SECURITY.md", "DIRECTORY.md", "TOOLS-WALKTHROUGH.md",
            "LICENSE", "NOTICE", "versions.lock.json", "docs", "tools", ".defaults",
            "runtime/winpy/_PASTE-WINPYTHON-HERE.txt")
-
-RELEASE_INTRO = """Portable web-development and security-teaching kit for Windows 11 (64-bit).
-
-1. Download `yamp-kit.zip` below (not "Source code").
-2. Right-click it > **Properties** > **Unblock**, then extract it to `C:\\dev`, so that `C:\\dev\\yamp\\stack.py` exists.
-3. Follow `SETUP.md` from **Step 2**. Setup downloads the programs from their publishers, so it needs internet.
-
-The ZIP contains only YAMP. It was tested with these versions:
-
-"""
 
 
 def seal_sha256():
@@ -95,8 +85,7 @@ def main():
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copy(src, dst)
 
-    bom = [stack.read_json(m) for m in glob.glob(stack.path_of("runtime") + "/**/.installed.json", recursive=True)]
-    name = "yamp-kit.zip"
+    name = "YAMP-win-x64.zip"
     zip_path = os.path.join(dist, name)
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
         for root, _, files in os.walk(staging):
@@ -108,9 +97,6 @@ def main():
     shutil.copy(stack.path_of("versions.lock.json"), dist)
     if os.path.exists(stack.path_of("bom")):
         shutil.copytree(stack.path_of("bom"), os.path.join(dist, "bom"), dirs_exist_ok=True)
-    notes = ["| Component | Version | SHA-256 of source file |", "|---|---|---|"]
-    notes += ["| %s | %s | `%s` |" % (b["component"], b["version"], b["sha256"]) for b in bom]
-    stack.write_text(os.path.join(dist, "notes.md"), RELEASE_INTRO + "\n".join(notes) + "\n")
     stack.ok(zip_path)
 
 

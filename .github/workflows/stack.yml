@@ -93,6 +93,7 @@ jobs:
             git commit -am 'Update component versions'
             git push
           fi
-          zip=$(basename dist/*.zip)
-          gh release create "$(date -u +%Y.%m.%d)-${GITHUB_RUN_NUMBER}" "dist/$zip" "dist/$zip.sha256" \
-            --target "$(git rev-parse HEAD)" --title "YAMP $(date -u +%Y.%m.%d)" --notes-file dist/notes.md
+          tag="$(date -u +%Y.%m.%d)-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" dist/YAMP-win-x64.zip dist/YAMP-win-x64.zip.sha256 \
+            --target "$(git rev-parse HEAD)" --title "YAMP for Windows" \
+            --notes "**Full Changelog**: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commits/$tag"

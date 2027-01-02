@@ -94,7 +94,7 @@ untouched. Open a new terminal afterwards so `python` is visible, then continue 
 
 You need Python 3.8 or newer (a system install or WinPython, anywhere on the PATH).
 
-**From a release:** download `yamp-kit.zip`, right-click > Properties > **Unblock**,
+**From a release:** download `YAMP-win-x64.zip`, right-click > Properties > **Unblock**,
 extract it so that `C:\dev\yamp\stack.py` exists, then follow [SETUP.md](SETUP.md) from Step 2. The ZIP
 contains only YAMP; setup downloads the programs from their publishers.
 
@@ -349,7 +349,7 @@ python tools\build_release.py
 ```
 
 This installs the dev tools, the web server and the WAF to check that every download works and matches
-its checksum. It then writes the BOMs and `dist\yamp-kit.zip` with a `.sha256` and `notes.md`. The ZIP
+its checksum. It then writes the BOMs and `dist\YAMP-win-x64.zip` with a `.sha256`. The ZIP
 contains only YAMP, because the programs have their own licences and come from their publishers.
 
 **Keep it current:**
