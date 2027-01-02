@@ -54,9 +54,123 @@
     "sha256Url": "https://files.phpmyadmin.net/phpMyAdmin/5.2.3/phpMyAdmin-5.2.3-all-languages.zip.sha256",
     "urls": [
       "https://files.phpmyadmin.net/phpMyAdmin/5.2.3/phpMyAdmin-5.2.3-all-languages.zip"
-    ]
+    ],
+    "sha256": "2d2e13c735366d318425c78e4ee2cc8fc648d77faba3ddea2cd516e43885733f"
   },
-  "tools": {},
+  "tools": {
+    "python": {
+      "version": "2026-05",
+      "file": "WinPython64-3.14.11.0dot.exe",
+      "sha256": "910ac7f81e3fdb8f97a65d8b9601617c64956e304415d2cb390f9b1bac6a8f14",
+      "urls": [
+        "https://github.com/winpython/winpython/releases/download/2026-05/WinPython64-3.14.11.0dot.exe"
+      ]
+    },
+    "git": {
+      "version": "2.56.1.windows.2",
+      "file": "PortableGit-2.56.1.2-64-bit.7z.exe",
+      "sha256": "61c3b2828a05e801c8b0f70abfd6df3d8af8c25dfd117d96aadb28f6f326f391",
+      "urls": [
+        "https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/PortableGit-2.56.1.2-64-bit.7z.exe"
+      ]
+    },
+    "vscodium": {
+      "version": "1.143.17232",
+      "file": "VSCodium-win32-x64-1.143.17232.zip",
+      "sha256": "a1090868af8ac0ac04c22d79fdd02246fa115a78daf38a741d8db06df1753c1d",
+      "urls": [
+        "https://github.com/VSCodium/vscodium/releases/download/1.143.17232/VSCodium-win32-x64-1.143.17232.zip"
+      ]
+    },
+    "node": {
+      "version": "26.15.1",
+      "file": "node-v26.15.1-win-x64.zip",
+      "sha256": "d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e",
+      "urls": [
+        "https://nodejs.org/dist/v26.15.1/node-v26.15.1-win-x64.zip"
+      ]
+    },
+    "java": {
+      "version": "jdk-21.0.13.1+2",
+      "file": "OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+      "sha256": "bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2",
+      "urls": [
+        "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip"
+      ]
+    },
+    "tomcat": {
+      "version": "11.0.30",
+      "file": "apache-tomcat-11.0.30-windows-x64.zip",
+      "sha256": "bd692f832c6c16fa13973c26732aaa1d40f13b4c83ed3ca18dd599f231a9a69a",
+      "urls": [
+        "https://dlcdn.apache.org/tomcat/tomcat-11/v11.0.30/bin/apache-tomcat-11.0.30-windows-x64.zip"
+      ]
+    },
+    "nginx": {
+      "version": "1.30.9",
+      "file": "nginx-1.30.9.zip",
+      "sha256": "db2abd0f1a9fcee92a07ecaeb929a721fe40efe1171ea8cecb3317297791559a",
+      "urls": [
+        "https://nginx.org/download/nginx-1.30.9.zip"
+      ]
+    },
+    "java25": {
+      "version": "jdk-25.0.5.1+2",
+      "file": "OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip",
+      "sha256": "849d380ab0a64d9098e7d3a2de28beb73841c3b255c8284f019ccd8748c5eb5b",
+      "urls": [
+        "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip"
+      ]
+    },
+    "bouncycastle": {
+      "version": "1.87",
+      "file": "bcprov-jdk18on-1.87.jar",
+      "sha256": "12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa",
+      "urls": [
+        "https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/1.87/bcprov-jdk18on-1.87.jar"
+      ]
+    },
+    "chromium": {
+      "version": "159.0.8154.112-1.1",
+      "file": "ungoogled-chromium_159.0.8154.112-1.1_windows_x64.zip",
+      "sha256": "0605aabc71e05a580023bc660d07ba2bbc704c2605f641d955e35d01d27d311f",
+      "urls": [
+        "https://github.com/ungoogled-software/ungoogled-chromium-windows/releases/download/159.0.8154.112-1.1/ungoogled-chromium_159.0.8154.112-1.1_windows_x64.zip"
+      ]
+    },
+    "mysqlconnector": {
+      "version": "3.5.11",
+      "file": "mariadb-java-client-3.5.11.jar",
+      "sha256": "42604178b9e57ec08ee0035079961516f086e455d0141f0b22c6eff29fb2fff4",
+      "urls": [
+        "https://repo.maven.apache.org/maven2/org/mariadb/jdbc/mariadb-java-client/3.5.11/mariadb-java-client-3.5.11.jar"
+      ]
+    },
+    "maven": {
+      "version": "3.10.3",
+      "file": "apache-maven-3.10.3-bin.zip",
+      "sha256": "2de8fb0ea3128cf57d070602a2aa05821647943e1e09bd36f29eb1f7b2bd935d",
+      "urls": [
+        "https://dlcdn.apache.org/maven/maven-3/3.10.3/binaries/apache-maven-3.10.3-bin.zip"
+      ]
+    },
+    "syft": {
+      "version": "1.58.0",
+      "file": "syft_1.58.0_windows_amd64.zip",
+      "sha256": "ded1dc54ffa38b527ec49d075ae3725ed1b772582c0388a848cfdaebbae73d5f",
+      "urls": [
+        "https://github.com/anchore/syft/releases/download/v1.58.0/syft_1.58.0_windows_amd64.zip"
+      ]
+    },
+    "grype": {
+      "version": "0.124.0",
+      "file": "grype_0.124.0_windows_amd64.zip",
+      "sha256": "e9d699622f579ee1b0d59b2bac2a1acdde839a47f7fe38226310c694c278bcbb",
+      "urls": [
+        "https://github.com/anchore/grype/releases/download/v0.124.0/grype_0.124.0_windows_amd64.zip"
+      ]
+    }
+  },
   "waf": {
     "modsecurity": {
       "version": "2.9.17",
