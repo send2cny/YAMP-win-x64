@@ -12,6 +12,70 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import stack  # noqa: E402
 
 
+# What a learner needs beside the programs. tests/smoke.py checks that the finished ZIP has all of it.
+SHIPPED = ("stack.py", "YAMP.pyw", "SETUP.md", "README.md", "SECURITY.md", "DIRECTORY.md", "TOOLS-WALKTHROUGH.md",
+           "LICENSE", "NOTICE", "versions.lock.json", "docs", "tools")
+
+# component: (licence, source repository on GitHub, how the publisher names the tag of a version)
+SOURCE = {
+    "php": ("PHP License", "php/php-src", "php-{v}"),
+    "apache": ("Apache-2.0", "apache/httpd", "{first}"),
+    "mysql": ("GPL-2.0 (MariaDB)", "MariaDB/server", "mariadb-{v}"),
+    "phpmyadmin": ("GPL-2.0", "phpmyadmin/phpmyadmin", "RELEASE_{under}"),
+    "python": ("MIT (WinPython), PSF (Python)", "winpython/winpython", "{v}"),
+    "git": ("GPL-2.0, and others for the MSYS2 tools in it", "git-for-windows/git", "v{v}"),
+    "vscodium": ("MIT", "VSCodium/vscodium", "{v}"),
+    "node": ("MIT", "nodejs/node", "v{v}"),
+    "java": ("GPL-2.0 with Classpath Exception", "adoptium/jdk21u", "{v}"),
+    "java25": ("GPL-2.0 with Classpath Exception", "adoptium/jdk25u", "{v}"),
+    "tomcat": ("Apache-2.0", "apache/tomcat", "{v}"),
+    "nginx": ("BSD-2-Clause", "nginx/nginx", "release-{v}"),
+    "bouncycastle": ("MIT", "bcgit/bc-java", "r1rv{minor}"),
+    "mysqlconnector": ("LGPL-2.1", "mariadb-corporation/mariadb-connector-j", "{v}"),
+    "maven": ("Apache-2.0", "apache/maven", "maven-{v}"),
+    "chromium": ("BSD-3-Clause and others", "ungoogled-software/ungoogled-chromium-windows", "{v}"),
+    "syft": ("Apache-2.0", "anchore/syft", "v{v}"),
+    "grype": ("Apache-2.0", "anchore/grype", "v{v}"),
+    "modsecurity": ("Apache-2.0", "owasp-modsecurity/ModSecurity", "v{v}"),
+    "crs": ("Apache-2.0", "coreruleset/coreruleset", "v{v}"),
+}
+
+
+def source_of(component, version):
+    """(licence, address of the source code of exactly this version)"""
+    if component == "cacert":   # a list of certificates: the file is its own source
+        return "MPL-2.0", "https://curl.se/docs/caextract.html"
+    licence, repo, tag = SOURCE[component]
+    v = version[1:] if re.match(r"v\d", version) else version
+    tag = tag.format(v=v, first=v.split("-")[0], under=v.replace(".", "_"), minor=(v.split(".") + [""])[1])
+    return licence, "https://github.com/%s/tree/%s" % (repo, tag.replace("+", "%2B"))
+
+
+def sources_page(bom):
+    rows = ["# Third-party software in this ZIP", "",
+            "YAMP itself is Apache-2.0 (see LICENSE). The programs under `runtime\\` are unchanged copies of their",
+            "publishers' packages, each under its own licence. This table gives the source code of each version.", "",
+            "| Component | Version | Licence | Source code | Package |", "|---|---|---|---|---|"]
+    for b in sorted(bom, key=lambda b: (b["component"], b["version"])):
+        licence, url = source_of(b["component"], b["version"])
+        rows.append("| %s | %s | %s | <%s> | <%s> |" % (b["component"], b["version"], licence, url, b.get("url", "")))
+    rows += ["", "Portable Git also contains MSYS2 programs (Bash and others, mostly GPL). Their source code is at",
+             "<https://repo.msys2.org/msys/sources/> and <https://repo.msys2.org/mingw/sources/>.", "",
+             "`runtime\\vcredist`, if present, is the Microsoft Visual C++ runtime, under Microsoft's licence terms.", ""]
+    return "\n".join(rows)
+
+
+RELEASE_INTRO = """Portable web-development and security-teaching kit for Windows 11 (64-bit). Python and all tools are inside.
+
+1. Download the `yamp-*.zip` file below (not "Source code").
+2. Right-click it > **Properties** > **Unblock**, then extract it to `C:\\dev`, so that `C:\\dev\\yamp\\stack.py` exists.
+3. Follow **Step 3** in `SETUP.md`.
+
+`SOURCES.md` in the ZIP lists the licence and the source code of every program in it.
+
+"""
+
+
 def newest_vcredist(dlls):
     """The folder of the newest runtime among paths like ...\\MSVC\\14.44.35112\\x64\\Microsoft.VC143.CRT\\x.dll"""
     best, best_ver = None, ()
@@ -107,12 +171,16 @@ def main():
         src = stack.path_of(x)
         if os.path.exists(src):
             shutil.copytree(src, os.path.join(staging, x))
-    for x in ("stack.py", "versions.lock.json", "README.md", "LICENSE", "NOTICE"):
-        shutil.copy(stack.path_of(x), staging)
-    shutil.copytree(stack.path_of("tools"), os.path.join(staging, "tools"))
+    for x in SHIPPED:
+        src = os.path.join(stack.ROOT, x)
+        if os.path.isdir(src):
+            shutil.copytree(src, os.path.join(staging, x), ignore=shutil.ignore_patterns("__pycache__"))
+        else:
+            shutil.copy(src, staging)
 
     bom = [stack.read_json(m) for m in glob.glob(staging + "/runtime/**/.installed.json", recursive=True)]
     stack.write_json(os.path.join(staging, "manifest.json"), bom)
+    stack.write_text(os.path.join(staging, "SOURCES.md"), sources_page(bom))
 
     name = "yamp-php%s-win-x64.zip" % stack.active_version("php")
     zip_path = os.path.join(dist, name)
@@ -128,7 +196,7 @@ def main():
         shutil.copytree(stack.path_of("bom"), os.path.join(dist, "bom"), dirs_exist_ok=True)
     notes = ["| Component | Version | SHA-256 of source file |", "|---|---|---|"]
     notes += ["| %s | %s | `%s` |" % (b["component"], b["version"], b["sha256"]) for b in bom]
-    stack.write_text(os.path.join(dist, "notes.md"), "\n".join(notes))
+    stack.write_text(os.path.join(dist, "notes.md"), RELEASE_INTRO + "\n".join(notes) + "\n")
     stack.ok(zip_path)
 
 

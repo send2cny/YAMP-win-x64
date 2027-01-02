@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """End-to-end test of an unpacked copy: start, serve, database, branch switch, rollback, move."""
 import argparse
+import glob
 import json
 import os
 import shutil
@@ -13,8 +14,14 @@ DIR = None
 PORT = None
 
 
+def python():
+    """The Python inside the ZIP, as a learner would use it. Looked up each time: the test moves the folder."""
+    found = glob.glob(os.path.join(DIR, "runtime", "tools", "python", "**", "python.exe"), recursive=True)
+    return min(found, key=len) if found else sys.executable
+
+
 def stack(*args):
-    r = subprocess.run([sys.executable, os.path.join(DIR, "stack.py")] + list(args))
+    r = subprocess.run([python(), os.path.join(DIR, "stack.py")] + list(args))
     if r.returncode != 0:
         raise RuntimeError("stack %s failed" % " ".join(args))
 
@@ -54,6 +61,17 @@ def main():
     DIR = os.path.abspath(a.path)
 
     try:
+        for f in ("YAMP.pyw", "SETUP.md", "NOTICE", "LICENSE", "SOURCES.md", os.path.join("docs", "YAMP-Configuration-Guide.html"),
+                  os.path.join(".defaults", "workspace", "python", "genai-lab", "aivap", "web_check.py")):
+            check("the ZIP has " + f, lambda f=f: os.path.isfile(os.path.join(DIR, f)))
+        check("the ZIP brings its own Python", lambda: python() != sys.executable)
+        check("its Python can show the control panel", lambda: subprocess.run(
+            [python(), "-c", "import tkinter; tkinter.Tk().destroy()"], timeout=60).returncode == 0)
+        if os.name == "nt":     # the line that SETUP.md gives learners
+            line = [x for x in open(os.path.join(DIR, "SETUP.md"), encoding="utf-8").read().splitlines() if x.startswith("$py = ")][0]
+            check("SETUP.md finds the Python", lambda: "stack.py start" in subprocess.run(
+                ["powershell", "-NoProfile", "-Command", line + "; & $py stack.py help"], cwd=DIR, timeout=120,
+                stdout=subprocess.PIPE, universal_newlines=True, encoding="utf-8", errors="replace").stdout)
         stack("start")
         PORT = json.load(open(os.path.join(DIR, "config", "settings.json")))["httpPort"]
         first = state()["active"]["php"]

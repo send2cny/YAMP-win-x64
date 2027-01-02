@@ -95,11 +95,8 @@ untouched. Open a new terminal afterwards so `python` is visible, then continue 
 You need Python 3.8 or newer (a system install or WinPython, anywhere on the PATH).
 
 **From a release:** download `yamp-*.zip`, right-click > Properties > **Unblock**,
-extract it to a short local path such as `C:\amp`, then from that folder run:
-
-```
-python stack.py start
-```
+extract it to a short local path such as `C:\dev\yamp`, then follow Step 3 in [SETUP.md](SETUP.md).
+Python and the tools are inside the ZIP (about 1.2 GB).
 
 **From this repository:** clone it to `C:\amp` and run `python stack.py start`. The first
 start downloads about 350 MB. This route needs the
@@ -255,21 +252,21 @@ and Git Bash buttons, Tomcat gets its own Start/Stop row, and `php`, `mysql`, `p
   batteries-included build, set `toolPatterns` in `config\settings.json`, e.g.
   `"toolPatterns": { "python": "^Winpython64-[0-9.]+\\.exe$" }`, then run `python stack.py tools`.
 - Because Python ships inside the kit, a PC needs no pre-installed Python: run the bundled one,
-  e.g. `winpython\python\python stack.py ui` (adjust to the WinPython folder name).
+  which [SETUP.md](SETUP.md) finds for you in Step 3.
 
 ## Folders
 
 | Folder | Contents | On update |
 |---|---|---|
-| `www` | your sites | never touched |
+| `workspace` | your sites and the labs | your own files are never touched |
 | `config` | your settings: `settings.json`, `php.ini`, `my.ini`, `apache\*.conf` | never touched |
-| `data` | databases and passwords | copied to `backups` before a MariaDB update |
+| `data` | databases and passwords | copied to `data\backups` before a MariaDB update |
 | `runtime` | the programs, one folder per version | replaced; the previous version is kept |
-| `run`, `tmp`, `logs` | generated files and logs | rebuilt |
+| `run` | generated files and logs | rebuilt |
 
 You can move or copy the whole folder while the servers are stopped. Do not keep it in OneDrive.
-To take over a new release ZIP, copy your `www`, `config` and `data` folders into it.
-Only do that with the same or a newer MariaDB version. Copies in `backups` are full size and
+To take over a new release ZIP, copy your `workspace`, `config` and `data` folders into it.
+Only do that with the same or a newer MariaDB version. Copies in `data\backups` are full size and
 are not deleted automatically.
 
 ## Move from XAMPP
@@ -284,8 +281,8 @@ If the import stops at line 1, delete the first line of the dump (MariaDB's "san
 ## GitHub Actions
 
 `.github/workflows/stack.yml` runs every day at 03:23 Singapore time. When a publisher has a new
-version, it builds the ZIP on Windows, runs `tests\smoke.py` against it, records the versions in
-`versions.lock.json` and publishes a release. To get the first release:
+version, it builds the ZIP on Windows and runs `tests\smoke.py` against it. It does not publish. To publish a
+release (and record its versions in `versions.lock.json`), start it by hand on `main`:
 **Actions > Build and update > Run workflow**.
 
 - If `main` has a branch protection rule, allow GitHub Actions to push to it.

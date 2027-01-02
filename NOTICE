@@ -13,5 +13,6 @@ runtime.
 Those components are the property of their respective owners and are distributed
 under their own licenses, including the GNU GPL for some; YAMP does not
 relicense them. In a release ZIP, manifest.json lists each component's version
-and the address it was downloaded from. Licence texts that a publisher includes
+and the address it was downloaded from, and SOURCES.md its licence and where its
+source code is. Licence texts that a publisher includes
 at the top of its package are kept in that component's folder.

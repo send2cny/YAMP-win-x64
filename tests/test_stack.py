@@ -472,6 +472,23 @@ class Robustness(Base):
         self.assertIsNone(first.poll())
         self.assertFalse(os.path.exists(os.path.join(kit, "run", "panel.show")))   # the first panel answered
 
+    def test_release_ships_what_learners_need(self):
+        code = ("import sys, json; sys.path.insert(0, sys.argv[1]); import stack; from tools import build_release as b\n"
+                "print(json.dumps([b.SHIPPED, sorted(stack.TOOL_SPECS), b.source_of('apache', '2.4.72-261209'),\n"
+                " b.source_of('java', 'jdk-21.0.13.1+2'), b.source_of('bouncycastle', '1.87'), b.source_of('phpmyadmin', '5.2.3'),\n"
+                " b.sources_page([{'component': c, 'version': '1.2.3'} for c in list(stack.TOOL_SPECS) +\n"
+                "  ['php', 'apache', 'mysql', 'phpmyadmin', 'cacert', 'modsecurity', 'crs']])]))")
+        r = subprocess.run([sys.executable, "-B", "-c", code, KIT], stdout=subprocess.PIPE, universal_newlines=True)
+        shipped, tools, apache, java, bc, pma, page = json.loads(r.stdout)
+        for name in shipped:
+            self.assertTrue(os.path.exists(os.path.join(KIT, name)), name)
+        self.assertTrue(apache[1].endswith("/httpd/tree/2.4.72"))
+        self.assertTrue(java[1].endswith("/jdk21u/tree/jdk-21.0.13.1%2B2"))
+        self.assertTrue(bc[1].endswith("/r1rv87"))
+        self.assertTrue(pma[1].endswith("/RELEASE_5_2_3"))
+        for t in tools:
+            self.assertIn("| %s |" % t, page)
+
     def test_help_and_guide_cover_every_command_and_tool(self):
         with open(os.path.join(KIT, "stack.py"), encoding="utf-8") as f:
             src = f.read()
