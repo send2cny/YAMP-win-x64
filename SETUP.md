@@ -7,17 +7,14 @@ drive everything from a PowerShell prompt (interactive PowerShell is allowed eve
 *files* is blocked).
 
 ## Step 1 — Put YAMP on a local disk
-There are two downloads at <https://github.com/send2cny/YAMP-win-x64>:
-
-- **Release ZIP** (`yamp-*.zip` under **Releases**, if there is one): about 1.2 GB. Python and all tools are
-  inside, so **skip Step 2**.
-- **Code → Download ZIP**: small. Setup downloads the rest.
+Download `yamp-kit.zip` from <https://github.com/send2cny/YAMP-win-x64/releases>, or use **Code → Download ZIP**.
+Both are small and contain only YAMP; setup downloads the programs from their publishers.
 
 Right-click the ZIP → **Properties → Unblock** first, then extract it so that `C:\dev\yamp\stack.py` exists
 (rename the folder to `yamp` if needed). Keep it on a local disk — **not** OneDrive, **not** a
 network drive.
 
-## Step 2 — Add the portable Python (not for a release ZIP)
+## Step 2 — Add the portable Python
 Download WinPython (64-bit "dot" build, `Winpython64-…dot.exe`) from the newest release that has it at
 <https://github.com/winpython/winpython/releases> (skip releases named `wppm`), and extract it into
 **`C:\dev\yamp\runtime\winpy`** (there's a `_PASTE-WINPYTHON-HERE.txt` in that folder with pictures-
@@ -25,11 +22,11 @@ free steps). You should end up with a `python.exe` under that folder.
 
 ## Step 3 — Finish setup
 Open PowerShell in `C:\dev\yamp` and paste these **five lines**. The first finds `python.exe`; the
-rest make `YAMP.pyw` double-clickable, install the bundled tools, add everything to your PATH, and
+rest make `YAMP.pyw` double-clickable, install the tools, add everything to your PATH, and
 start the servers:
 
 ```powershell
-$py = (gci runtime\winpy, runtime\tools\python -Recurse -Filter python.exe -ea 0)[0].FullName
+$py = (gci runtime\winpy -Recurse -Filter python.exe)[0].FullName
 & $py stack.py shortcut
 & $py stack.py tools
 & $py stack.py path
@@ -41,7 +38,7 @@ all five at once (or one at a time) is safe. If you ever see a `>>` prompt, Powe
 is unfinished: press **Enter** on an empty line to cancel, then paste again. `gci` is PowerShell's
 built-in alias for `Get-ChildItem`, and `[0]` takes the first `python.exe` found.
 
-With a release ZIP the tools are already there, so `tools` finishes quickly. Otherwise the first run downloads a few hundred MB (Apache/PHP/MariaDB/phpMyAdmin, then the dev tools) straight
+The first run downloads a few hundred MB (Apache/PHP/MariaDB/phpMyAdmin, then the dev tools) straight
 from the publishers and verifies each checksum, so it needs internet. For **PHP only**, you may drop
 the `& $py stack.py tools` line — but Tomcat and the Node/Java demos need it.
 

@@ -15,8 +15,8 @@ PORT = None
 
 
 def python():
-    """The Python inside the ZIP, as a learner would use it. Looked up each time: the test moves the folder."""
-    found = glob.glob(os.path.join(DIR, "runtime", "tools", "python", "**", "python.exe"), recursive=True)
+    """WinPython in runtime\\winpy, as a learner would use it. Looked up each time: the test moves the folder."""
+    found = glob.glob(os.path.join(DIR, "runtime", "winpy", "**", "python.exe"), recursive=True)
     return min(found, key=len) if found else sys.executable
 
 
@@ -48,6 +48,16 @@ def page(path):
         return e.code, e.read().decode("utf-8", "replace")
 
 
+def add_programs(src):
+    """Put the programs of the build in place, as setup would, without downloading them all again."""
+    dst = os.path.join(DIR, "runtime")
+    shutil.copytree(src, dst, dirs_exist_ok=True)
+    extra = os.path.join(dst, "tools", "python")
+    for v in os.listdir(extra):
+        shutil.move(os.path.join(extra, v), os.path.join(dst, "winpy", v))
+    os.rmdir(extra)
+
+
 def state():
     return json.load(open(os.path.join(DIR, "runtime", "state.json")))
 
@@ -56,16 +66,21 @@ def main():
     global DIR, PORT, FAILED
     ap = argparse.ArgumentParser()
     ap.add_argument("--path", required=True)
+    ap.add_argument("--programs", help="the runtime folder of the build")
     ap.add_argument("--other-branch", default="8.4")
     a = ap.parse_args()
     DIR = os.path.abspath(a.path)
 
     try:
-        for f in ("YAMP.pyw", "SETUP.md", "NOTICE", "LICENSE", "SOURCES.md", os.path.join("docs", "YAMP-Configuration-Guide.html"),
+        for f in ("YAMP.pyw", "SETUP.md", "NOTICE", "LICENSE", os.path.join("docs", "YAMP-Configuration-Guide.html"),
                   os.path.join(".defaults", "workspace", "python", "genai-lab", "aivap", "web_check.py")):
             check("the ZIP has " + f, lambda f=f: os.path.isfile(os.path.join(DIR, f)))
-        check("the ZIP brings its own Python", lambda: python() != sys.executable)
-        check("its Python can show the control panel", lambda: subprocess.run(
+        check("the ZIP holds no programs of other publishers", lambda: not [f for _, _, files in os.walk(DIR) for f in files
+              if f.lower().endswith((".exe", ".dll", ".jar", ".msi", ".zip", ".phar", ".so"))])
+        if a.programs:
+            add_programs(a.programs)
+        check("WinPython is found in runtime\\winpy", lambda: python() != sys.executable)
+        check("WinPython can show the control panel", lambda: subprocess.run(
             [python(), "-c", "import tkinter; tkinter.Tk().destroy()"], timeout=60).returncode == 0)
         if os.name == "nt":     # the line that SETUP.md gives learners
             line = [x for x in open(os.path.join(DIR, "SETUP.md"), encoding="utf-8").read().splitlines() if x.startswith("$py = ")][0]

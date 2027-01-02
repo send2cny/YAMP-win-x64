@@ -472,22 +472,14 @@ class Robustness(Base):
         self.assertIsNone(first.poll())
         self.assertFalse(os.path.exists(os.path.join(kit, "run", "panel.show")))   # the first panel answered
 
-    def test_release_ships_what_learners_need(self):
-        code = ("import sys, json; sys.path.insert(0, sys.argv[1]); import stack; from tools import build_release as b\n"
-                "print(json.dumps([b.SHIPPED, sorted(stack.TOOL_SPECS), b.source_of('apache', '2.4.72-261209'),\n"
-                " b.source_of('java', 'jdk-21.0.13.1+2'), b.source_of('bouncycastle', '1.87'), b.source_of('phpmyadmin', '5.2.3'),\n"
-                " b.sources_page([{'component': c, 'version': '1.2.3'} for c in list(stack.TOOL_SPECS) +\n"
-                "  ['php', 'apache', 'mysql', 'phpmyadmin', 'cacert', 'modsecurity', 'crs']])]))")
+    def test_release_has_all_of_yamp_and_nothing_else(self):
+        code = ("import sys, json; sys.path.insert(0, sys.argv[1]); from tools import build_release as b\n"
+                "print(json.dumps(b.SHIPPED))")
         r = subprocess.run([sys.executable, "-B", "-c", code, KIT], stdout=subprocess.PIPE, universal_newlines=True)
-        shipped, tools, apache, java, bc, pma, page = json.loads(r.stdout)
+        shipped = json.loads(r.stdout)
         for name in shipped:
             self.assertTrue(os.path.exists(os.path.join(KIT, name)), name)
-        self.assertTrue(apache[1].endswith("/httpd/tree/2.4.72"))
-        self.assertTrue(java[1].endswith("/jdk21u/tree/jdk-21.0.13.1%2B2"))
-        self.assertTrue(bc[1].endswith("/r1rv87"))
-        self.assertTrue(pma[1].endswith("/RELEASE_5_2_3"))
-        for t in tools:
-            self.assertIn("| %s |" % t, page)
+        self.assertEqual([x for x in shipped if x.startswith("runtime")], ["runtime/winpy/_PASTE-WINPYTHON-HERE.txt"])
 
     def test_help_and_guide_cover_every_command_and_tool(self):
         with open(os.path.join(KIT, "stack.py"), encoding="utf-8") as f:
@@ -599,16 +591,6 @@ class Tls(Base):
             with self.assertRaisesRegex(self.m.StackError, "no checksum"):
                 self.m.download("https://example.test/f", os.path.join(self.tmp, "f"), verified_only=True)
             self.assertEqual(used, [self.m._SSL])
-
-
-class Build(unittest.TestCase):
-    def test_newest_visual_c_runtime_is_chosen(self):
-        with mock.patch.object(sys, "path", [KIT] + sys.path):
-            from tools.build_release import newest_vcredist
-        dll = r"C:\Program Files\Microsoft Visual Studio\2022\E\VC\Redist\MSVC\%s\x64\Microsoft.VC143.CRT\vcruntime140.dll"
-        paths = [dll % v for v in ("14.9.1", "14.44.35112", "14.38.33130")]
-        self.assertEqual(newest_vcredist(paths), paths[1].rsplit("\\", 1)[0])
-        self.assertIsNone(newest_vcredist([]))
 
 
 class AgenticLab(unittest.TestCase):

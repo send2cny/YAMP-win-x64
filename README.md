@@ -94,13 +94,15 @@ untouched. Open a new terminal afterwards so `python` is visible, then continue 
 
 You need Python 3.8 or newer (a system install or WinPython, anywhere on the PATH).
 
-**From a release:** download `yamp-*.zip`, right-click > Properties > **Unblock**,
-extract it to a short local path such as `C:\dev\yamp`, then follow Step 3 in [SETUP.md](SETUP.md).
-Python and the tools are inside the ZIP (about 1.2 GB).
+**From a release:** download `yamp-kit.zip`, right-click > Properties > **Unblock**,
+extract it so that `C:\dev\yamp\stack.py` exists, then follow [SETUP.md](SETUP.md) from Step 2. The ZIP
+contains only YAMP; setup downloads the programs from their publishers.
 
 **From this repository:** clone it to `C:\amp` and run `python stack.py start`. The first
-start downloads about 350 MB. This route needs the
-[Microsoft Visual C++ runtime](https://aka.ms/vc14/vc_redist.x64.exe) (the release ZIP bundles it).
+start downloads about 350 MB.
+
+Both routes need the [Microsoft Visual C++ runtime](https://aka.ms/vc14/vc_redist.x64.exe), which most PCs
+already have.
 
 **Control panel:** double-click **`YAMP.pyw`**, or run `python stack.py ui`, for a
 XAMPP-style window. Each module (Apache, MariaDB) shows its status, PID and port with
@@ -251,7 +253,7 @@ and Git Bash buttons, Tomcat gets its own Start/Stop row, and `php`, `mysql`, `p
 - The default WinPython is the minimal ("dot") build to keep the download reasonable. For the
   batteries-included build, set `toolPatterns` in `config\settings.json`, e.g.
   `"toolPatterns": { "python": "^Winpython64-[0-9.]+\\.exe$" }`, then run `python stack.py tools`.
-- Because Python ships inside the kit, a PC needs no pre-installed Python: run the bundled one,
+- A PC needs no installed Python: use the portable WinPython in `runtime\winpy`,
   which [SETUP.md](SETUP.md) finds for you in Step 3.
 
 ## Folders
@@ -265,7 +267,7 @@ and Git Bash buttons, Tomcat gets its own Start/Stop row, and `php`, `mysql`, `p
 | `run` | generated files and logs | rebuilt |
 
 You can move or copy the whole folder while the servers are stopped. Do not keep it in OneDrive.
-To take over a new release ZIP, copy your `workspace`, `config` and `data` folders into it.
+To move to a new release ZIP, copy your `workspace`, `config`, `data` and `runtime` folders into it.
 Only do that with the same or a newer MariaDB version. Copies in `data\backups` are full size and
 are not deleted automatically.
 
@@ -336,19 +338,19 @@ writes three CycloneDX 1.6 documents into `bom\`:
 - **`aibom.cdx.json`** - AI models and datasets you declare in `config\aibom.json` (a template is
   written on first run). Useful for ISO/IEC 42001-style AI inventories.
 
-The release build regenerates all three so each download ships with its own bill of materials.
+The release build writes all three for the versions it tested.
 
 ## Build and upgrade the whole bundle
 
-**Build the self-contained kit** (on a Windows PC, or let GitHub Actions do it):
+**Build and test the release ZIP** (on a Windows PC, or let GitHub Actions do it):
 
 ```
 python tools\build_release.py
 ```
 
-This installs the dev tools first, then the web server, then the WAF, verifies every download's
-checksum, generates the BOMs, and writes `dist\yamp-*.zip` with a `.sha256` and
-`notes.md`. Visual Studio Build Tools are not needed; the build bundles the Visual C++ runtime.
+This installs the dev tools, the web server and the WAF to check that every download works and matches
+its checksum. It then writes the BOMs and `dist\yamp-kit.zip` with a `.sha256` and `notes.md`. The ZIP
+contains only YAMP, because the programs have their own licences and come from their publishers.
 
 **Keep it current:**
 
